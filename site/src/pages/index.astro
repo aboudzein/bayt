@@ -1,0 +1,111 @@
+---
+import Base from '../layouts/Base.astro';
+import LangSwitch from '../components/LangSwitch.astro';
+import { SITE, withBase } from '../consts';
+import { SITE_ORIGIN } from '../lib/glossary';
+import { getCollection } from 'astro:content';
+
+const liveModules = await getCollection('modules', ({ data }) => data.lang === 'en');
+
+const plannedModules = [
+  { crateName: 'bayt-spaces', description: 'Who shares what with whom: spaces, members and roles.' },
+  {
+    crateName: 'bayt-approvals',
+    description: 'Asking a person before something irreversible happens, and remembering the answer.',
+  },
+  {
+    crateName: 'bayt-sealed',
+    description: 'End-to-end encrypted sessions and pairing (Noise and CPace) over the identities above.',
+  },
+  {
+    crateName: 'bayt-relay',
+    description: 'Reaching a machine behind a home router through a relay that can’t read what it carries.',
+  },
+  {
+    crateName: 'bayt-acp',
+    description: 'Harness primitives for driving coding agents over the Agent Client Protocol.',
+  },
+];
+
+const enUrl = `${SITE_ORIGIN}${withBase('/')}`;
+const arUrl = `${SITE_ORIGIN}${withBase('/ar/')}`;
+---
+
+<Base alternates={{ en: enUrl, ar: arUrl }}>
+  <section class="intro">
+    <div class="glossary-head-top">
+      <h1>Bayt</h1>
+      <LangSwitch lang="en" enHref={withBase('/')} arHref={withBase('/ar/')} />
+    </div>
+    <div class="epigraph">
+      <p>
+        <em>Bayt</em> means a house: the standalone identity, trust and systems foundation alongside{' '}
+        <a href="https://aboudzein.github.io/bunyan/">Bunyan</a>, the structure, and{' '}
+        <a href="https://aboudzein.github.io/jisr/">Jisr</a>, the bridge.
+      </p>
+    </div>
+    <p>
+      It is a public Rust workspace of small crates that do no I/O of their own. Each one answers a single question
+      about machines that work together: who is this, do I trust it, and what exactly did it say? Each is written to be
+      read, with the mathematics worked through in small numbers and a plain account of where its promises stop.
+    </p>
+    <p class="muted">
+      <a href={withBase('/identity/')}>Start with identity →</a> ·{' '}
+      <a href={withBase('/ar/identity/')} hreflang="ar">Arabic edition</a> ·{' '}
+      <a href={withBase('/glossary/')}>Glossary</a> ·{' '}
+      <a href={SITE.github}>GitHub</a>
+    </p>
+  </section>
+
+  <section>
+    <h2 class="section-title">Live modules</h2>
+    <ul class="module-list">
+      {
+        liveModules.map((mod) => (
+          <li class="module-card">
+            <div class="module-card-head">
+              <span class="module-name">{mod.data.crateName}</span>
+              <span class="badge">{mod.data.status}</span>
+            </div>
+            <p class="module-desc">{mod.data.description}</p>
+            <div class="module-links">
+              <a href={withBase(`/${mod.id}/`)}>Read the explainer →</a>
+              <a href={withBase(`/ar/${mod.id}/`)} hreflang="ar">Arabic edition</a>
+              <a href={`${SITE.github}/tree/main/${mod.data.repoPath}`}>Source</a>
+              <a href={`${SITE.github}/blob/main/${mod.data.repoPath}/examples/walkthrough.rs`}>Walkthrough</a>
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section>
+    <h2 class="section-title">Planned modules</h2>
+    <ul class="module-list">
+      {
+        plannedModules.map((mod) => (
+          <li class="module-card">
+            <div class="module-card-head">
+              <span class="module-name">{mod.crateName}</span>
+              <span class="badge badge-planned">planned</span>
+            </div>
+            <p class="module-desc muted">{mod.description}</p>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section>
+    <h2 class="section-title">How to read a Bayt crate</h2>
+    <ol class="reading-steps">
+      <li>Read its explainer here. It starts with a real case, byte by byte, before any theory.</li>
+      <li>
+        Read <code>docs/CONCEPTS.md</code> for the proofs, and <code>docs/ADR-0001</code> for the choices and their cost.
+      </li>
+      <li>Follow the reading order at the top of <code>src/lib.rs</code>.</li>
+      <li>Run <code>cargo run -p bayt-identity --example walkthrough</code>: it prints every byte it signs.</li>
+    </ol>
+  </section>
+</Base>

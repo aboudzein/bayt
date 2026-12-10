@@ -1,0 +1,28 @@
+en:
+  title: >-
+    Constant-time comparison
+  short_intuition: >-
+    Compare two secrets by looking at every byte, always. If you stop at the first difference, the time you took tells an attacker how far they got.
+  real_life_example: >-
+    A lock that clicks when each digit is right is opened one digit at a time. A 4-digit code then takes at most 40 tries, not 10,000.
+  full_explanation: |
+    The usual comparison returns at the first byte that differs. An attacker who can measure the time, over many tries, learns the secret from left to right.
+
+    The constant-time way combines the differences of all bytes with OR and looks at the result once, at the end. The `subtle` crate does this and keeps the compiler from turning it back into an early exit.
+
+    Only secrets need it. `bayt-identity` compares secret keys this way; public keys, ids and signatures are known to everyone, so an ordinary comparison gives nothing away.
+ar:
+  title: >-
+    مقارنة بزمن ثابت
+  short_intuition: >-
+    عند مقارنة سرّين، افحص كل البايتات دائمًا. إذا توقفت عند أول اختلاف، فالوقت الذي استغرقته يخبر المهاجم إلى أين وصل.
+  real_life_example: >-
+    قفل يصدر صوتًا مع كل رقم صحيح يُفتح رقمًا بعد رقم. عندها يحتاج رمز من 4 أرقام إلى 40 محاولة على الأكثر بدل 10,000.
+  full_explanation: |
+    المقارنة العادية تتوقف عند أول بايت مختلف. ومن يستطيع قياس الوقت على مدى محاولات كثيرة يكشف السر من اليسار إلى اليمين.
+
+    الطريقة ذات الزمن الثابت (Constant-time) تجمع فروق كل البايتات، ثم تنظر إلى النتيجة مرة واحدة في النهاية. مكتبة `subtle` تفعل هذا، وتمنع المترجم من إعادتها إلى مقارنة تتوقف مبكرًا.
+
+    الأسرار وحدها تحتاج هذا. `bayt-identity` تقارن المفاتيح السرية بهذه الطريقة. أما المفاتيح العامة والمعرّفات والتوقيعات فيعرفها الجميع، والمقارنة العادية لا تكشف شيئًا.
+related: [zeroize]
+modules: [identity]

@@ -1,0 +1,81 @@
+---
+import Base from '../../../layouts/Base.astro';
+import LangSwitch from '../../../components/LangSwitch.astro';
+import { withBase } from '../../../consts';
+import {
+  getSortedGlossary,
+  MODULE_META,
+  renderInlineFormatting,
+  SITE_ORIGIN,
+} from '../../../lib/glossary';
+
+const entries = await getSortedGlossary();
+const enUrl = `${SITE_ORIGIN}${withBase('/glossary/')}`;
+const arUrl = `${SITE_ORIGIN}${withBase('/ar/glossary/')}`;
+---
+
+<Base
+  title="المصطلحات"
+  description="المصطلحات وراء «بيت»: شرح بسيط، ومثال من الواقع، ثم القصة كاملة."
+  lang="ar"
+  alternates={{ en: enUrl, ar: arUrl }}
+>
+  <section class="glossary-head">
+    <div class="glossary-head-top">
+      <div>
+        <h1>المصطلحات</h1>
+        <p class="muted glossary-sub">
+          {entries.length} مصطلحًا، لكل واحد شرح بسيط ومثال من الواقع ثم القصة كاملة.
+        </p>
+      </div>
+      <LangSwitch lang="ar" enHref={withBase('/glossary/')} arHref={withBase('/ar/glossary/')} />
+    </div>
+
+    <p class="glossary-meta-links muted">
+      <a href={withBase('/ar/identity/')}>شاهدها في مكانها: شرح الهوية ←</a>
+      <span> · </span>
+      <a href={withBase('/glossary.json')}>كل المصطلحات بصيغة JSON</a>
+    </p>
+  </section>
+
+  <ul class="glossary-list" id="glossary-list">
+    {
+      entries.map((entry) => (
+        <li
+          id={entry.id}
+          class="glossary-card"
+        >
+          <div class="glossary-card-head">
+            <h2 class="glossary-card-title">
+              <a href={withBase(`/ar/glossary/${entry.id}/`)}>{entry.data.ar.title}</a>
+            </h2>
+            <span class="glossary-counterpart" lang="en" dir="ltr">
+              {entry.data.en.title}
+            </span>
+          </div>
+          <p class="glossary-intuition" set:html={renderInlineFormatting(entry.data.ar.short_intuition)} />
+          <p class="glossary-example">
+            <strong>مثال:</strong>{' '}
+            <span set:html={renderInlineFormatting(entry.data.ar.real_life_example)} />
+          </p>
+          <div class="glossary-card-foot">
+            <div class="glossary-tags">
+              {entry.data.modules.map((mod) => {
+                const meta = MODULE_META[mod];
+                const href = meta?.arPath ?? meta?.enPath ?? withBase(`/${mod}/`);
+                return (
+                  <a class="badge" href={href} dir="ltr">
+                    {mod}
+                  </a>
+                );
+              })}
+            </div>
+            <a class="glossary-more" href={withBase(`/ar/glossary/${entry.id}/`)}>
+              اقرأ الشرح الكامل ←
+            </a>
+          </div>
+        </li>
+      ))
+    }
+  </ul>
+</Base>

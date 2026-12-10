@@ -1,0 +1,28 @@
+en:
+  title: >-
+    Machine id in a DNS label
+  short_intuition: >-
+    A machine's name, computed from its public key and short enough to be one part of a web address. The name itself says which key must answer.
+  real_life_example: >-
+    `wbevqa4zoz3epcxkvfxrq45nuu6kbou6` can be used as `wbevqa4z….relay.example`. Whoever answers there has to show the key that hashes to it.
+  full_explanation: |
+    The id is the first 160 bits of a SHA-256 hash of the public key, written in base32: 5 bits to a character, so 32 characters of `a-z` and `2-7`.
+
+    DNS, the system that turns names into addresses, allows 63 characters between two dots (RFC 1035) and ignores upper and lower case. Hexadecimal of a full SHA-256 is 64 characters, one too many. Base64 relies on case. Base32 of 160 bits fits with room to spare.
+
+    Such an id is called self-certifying: no company has to vouch for it, because anyone can hash the key and compare. The price is that people can't remember it, so it travels in a link or a QR code.
+ar:
+  title: >-
+    معرّف الجهاز داخل عنوان DNS
+  short_intuition: >-
+    اسم للجهاز محسوب من مفتاحه العام، وقصير بما يكفي ليكون جزءًا من عنوان إنترنت. الاسم نفسه يقول أي مفتاح يجب أن يجيب.
+  real_life_example: >-
+    المعرّف `wbevqa4zoz3epcxkvfxrq45nuu6kbou6` يمكن استخدامه في العنوان `wbevqa4z….relay.example`. ومن يجيب هناك عليه أن يُظهر المفتاح الذي يعطي هذا المعرّف.
+  full_explanation: |
+    المعرّف هو أول 160 بت من بصمة SHA-256 للمفتاح العام، مكتوبة بطريقة base32: كل 5 بتات حرف واحد، فيكون الناتج 32 حرفًا من `a-z` و`2-7`.
+
+    نظام DNS، وهو الذي يحوّل أسماء المواقع إلى عناوين، يسمح بـ 63 حرفًا بين نقطتين (الوثيقة RFC 1035) ولا يفرّق بين الحروف الكبيرة والصغيرة. البصمة الكاملة بالنظام الست عشري 64 حرفًا، أي أطول بحرف واحد. وطريقة base64 تعتمد على حالة الأحرف. أما base32 مع 160 بت فتدخل براحة.
+
+    معرّف كهذا يثبت نفسه بنفسه: لا حاجة لشركة تشهد له، فأي شخص يستطيع حساب البصمة ومقارنتها. والثمن أن الناس لا يحفظونه، لذلك ينتقل في رابط أو رمز QR.
+related: [sha-256, second-preimage, birthday-bound, relay]
+modules: [identity]

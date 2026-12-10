@@ -1,0 +1,28 @@
+en:
+  title: >-
+    Canonical encoding
+  short_intuition: >-
+    One meaning, one sequence of bytes. Both sides build the same bytes on their own, so there is nothing to interpret and nothing to argue about.
+  real_life_example: >-
+    The phone doesn't trust the bytes the relay delivers. It writes the 127 bytes it expects itself, and checks the signature against those.
+  full_explanation: |
+    The same JSON object can be written with its keys in another order, with other spaces, or with `1.0` in place of `1`. Each is a different sequence of bytes, so a signature over one says nothing about the others, and two parsers may read one text in two ways.
+
+    A canonical encoding allows exactly one spelling. It has two halves: the framing is fixed (a prefix, then each field with its length), and each value has one normal form (`Relay.Example:443` becomes `relay.example`).
+
+    It also means the signed message needn't travel. The verifier already knows what should have been signed; only the key and the signature are sent.
+ar:
+  title: >-
+    الترميز الموحّد
+  short_intuition: >-
+    معنى واحد يقابله تسلسل بايتات واحد. كل طرف يبني البايتات نفسها عنده، فلا يبقى مجال للتفسير أو الخلاف.
+  real_life_example: >-
+    الهاتف لا يثق بالبايتات القادمة من الخادم الوسيط. يكتب بنفسه الـ 127 بايتًا التي يتوقعها، ثم يتحقق من التوقيع عليها.
+  full_explanation: |
+    نفس كائن JSON (صيغة نصية شائعة لتبادل البيانات) يمكن كتابته بترتيب آخر للحقول، أو بمسافات مختلفة، أو بـ `1.0` بدل `1`. كل كتابة هي بايتات مختلفة، فالتوقيع على واحدة لا يقول شيئًا عن الأخرى، وقد يفهم برنامجان النص نفسه بطريقتين.
+
+    الترميز الموحّد (Canonical encoding) يسمح بكتابة واحدة فقط. وله نصفان: شكل ثابت للرسالة (بداية، ثم كل حقل ومعه طوله)، وصيغة واحدة لكل قيمة (`Relay.Example:443` تصبح `relay.example`).
+
+    وله فائدة إضافية: الرسالة الموقّعة لا تحتاج أن تُرسل. الطرف الذي يتحقق يعرف مسبقًا ما الذي يجب أن يكون موقّعًا، فيكفي أن يصله المفتاح والتوقيع.
+related: [length-prefix-framing, domain-separation]
+modules: [identity]

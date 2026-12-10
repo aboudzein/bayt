@@ -1,0 +1,791 @@
+---
+title: "Who is answering? Machine identity without a middleman"
+crateName: "bayt-identity"
+description: "How a phone makes sure it reached its own server at home through a relay it doesn't trust: one key, a name computed from it, and signed statements with exactly one meaning."
+date: 2026-12-10
+status: "live"
+repoPath: "crates/bayt-identity"
+lang: "en"
+---
+
+import Term from '../../components/Term.astro';
+
+Your phone is in a café. Your server is at home, behind a router that accepts no connections from outside. The two meet at a public <Term id="relay">relay</Term>, a server that neither of them has a reason to trust. An answer comes back. Was it your server that answered?
+
+`bayt-identity` is a small Rust crate that settles that question, with no certificate authority and no account. Hover over a dotted word, or tap it, for a short explanation.
+
+## A real case first
+
+<div class="example-box">
+
+**Input.** When you paired the phone at home, it stored one thing: the server's id.
+
+```text title="What the phone knows"
+wbevqa4zoz3epcxkvfxrq45nuu6kbou6
+```
+
+Now it makes 32 random bytes, a <Term id="nonce">nonce</Term>, and sends them through the relay as its question.
+
+```text title="The question"
+xJG59rHpXle0Mb7Z5uubOaVrbmzBiP2VsDBIK_ipTdw
+```
+
+**What happens.** The server writes down what it is answering, as 127 bytes in a fixed layout, and signs them with its private key. It returns its public key and the signature.
+
+```text title="The statement: each field has its length in front"
+label     "bayt probe v1" 00
+nonce     00000020 c491b9f6b1e95e57b431bed9e6eb9b39
+                   a56b6e6cc188fd95b030482bf8a94ddc
+machine   00000020 "wbevqa4zoz3epcxkvfxrq45nuu6kbou6"
+route     00000005 "relay"
+reached   00000007 "relayed"
+address   00000000 ""
+host      0000000d "relay.example"
+```
+
+```text title="The answer"
+public key  11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo
+signature   fNYOUtFZaOgDolPvEKRF5efR9N_4SI2Jov-zAilDzwa
+            CuV4g9zftjiLoA8uF9rls-SVRApN465yux9JPetqKCA
+```
+
+Here `route` is the kind of route, `reached` how the question arrived, and `address` a local address, which a relayed question doesn't have.
+
+The phone makes two checks. It hashes the public key and gets `wbevqa4zoz3epcxkvfxrq45nuu6kbou6`, the id it stored. Then it writes the same 127 bytes *itself*, from what it knows, and verifies the signature over them.
+
+**Output.** Accepted: this is the server you paired with, and it answered this question.
+
+</div>
+
+The relay carried every byte. Here is what it can try, and what the phone sees:
+
+| The relay… | The phone finds | Result |
+| --- | --- | --- |
+| answers with a key of its own | the key hashes to another id | refused |
+| replays yesterday's answer | the signature covers another nonce | refused |
+| presents a signature made for something else | the signed bytes start with another label | refused |
+| passes everything on faithfully | both checks hold | accepted |
+
+<details>
+<summary>The same case as raw bytes</summary>
+
+The public key is 32 bytes:
+
+```text wrap
+d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a
+```
+
+And these are the 127 bytes that were signed:
+
+```text wrap
+626179742070726f62652076310000000020c491b9f6b1e95e57b431bed9e6eb9b39a56b6e6cc188fd95b030482bf8a94ddc00000020776265767161347a6f7a33657063786b766678727134356e7575366b626f75360000000572656c61790000000772656c61796564000000000000000d72656c61792e6578616d706c65
+```
+
+The key is the first test key of RFC 8032, the Ed25519 standard, so you can repeat this with any library. Its private half is public: never use it for anything real. To print all of it yourself:
+
+```sh
+cargo run -p bayt-identity --example walkthrough
+```
+
+</details>
+
+## The exchange in one picture
+
+<div class="diagram">
+
+```mermaid
+sequenceDiagram
+    participant P as Phone
+    participant R as Relay
+    participant S as Server
+    Note over P: knows the id
+    S->>R: connects out
+    P->>R: nonce
+    R->>S: nonce
+    Note over R,S: writes 127 bytes<br/>and signs them
+    S->>R: key, signature
+    R->>P: key, signature
+    Note over P,R: 1. does the key<br/>hash to the id?
+    Note over P,R: 2. writes the<br/>same 127 bytes
+    Note over P,R: 3. does the<br/>signature verify?
+```
+
+</div>
+
+The statement itself never travels. Both sides can write it, so there is nothing for the relay to edit.
+
+The crate does only the writing and the checking. It is <Term id="sans-io-crypto">sans-I/O</Term>: your program moves the bytes, reads the clock and keeps the files.
+
+<div class="diagram">
+
+```mermaid
+flowchart TB
+    subgraph app["Your program"]
+        net["Network"]
+        clock["Clock"]
+        store["Key file"]
+    end
+    subgraph crate["bayt-identity (no I/O)"]
+        keys["Keys<br/>Ed25519"]
+        id["Machine id<br/>SHA-256"]
+        st["Statements<br/>one encoding"]
+    end
+    store --> keys
+    keys --> id
+    keys --> st
+    id --> st
+    clock --> st
+    st --> net
+```
+
+</div>
+
+Four ideas carry the whole thing: a signature, a name made from a key, one way to write each statement, and freshness. The next sections take them one by one.
+
+## 1. A signature only one machine can make
+
+<Term id="ed25519">Ed25519</Term> works with points on a curve. The numbers are whole numbers modulo the prime $2^{255} - 19$, and the points are the pairs $(x, y)$ with
+
+$$
+\begin{gathered}
+-x^2 + y^2 = 1 + d\,x^2 y^2 \pmod{2^{255} - 19} \\[0.3em]
+d = -\tfrac{121665}{121666}.
+\end{gathered}
+$$
+
+Two points can be added to give a third:
+
+$$
+\begin{gathered}
+(x_1, y_1) + (x_2, y_2) = (x_3, y_3) \\[0.5em]
+x_3 = \frac{x_1 y_2 + x_2 y_1}{1 + t}, \quad y_3 = \frac{y_1 y_2 + x_1 x_2}{1 - t} \\[0.5em]
+t = d\,x_1 x_2 y_1 y_2.
+\end{gathered}
+$$
+
+Adding a fixed point $B$ to itself $a$ times gives $A = aB$. Computing $A$ from $a$ takes microseconds. Finding $a$ from $A$ takes about $2^{126}$ steps with the best method known. So $a$ is the private key and $A$ the public one.
+
+<details>
+<summary>Worked example: a curve small enough for paper</summary>
+
+Take the prime 29 in place of $2^{255}-19$, and $d = 2$. The point $B = (2, 22)$ is on the curve, since $x^2 = 4$ and $y^2 = 484 = 20 \pmod{29}$:
+
+$$
+\begin{aligned}
+-4 + 20 &= 16 \\
+1 + 2 \cdot 4 \cdot 20 &= 161 = 16 \pmod{29}.
+\end{aligned}
+$$
+
+Now double it. First $t = 2 \cdot 2 \cdot 2 \cdot 22 \cdot 22 = 15 \pmod{29}$. Dividing means multiplying by the inverse:
+
+$$
+\begin{aligned}
+x &= \frac{2 \cdot 22 + 2 \cdot 22}{1 + 15} = \frac{88}{16} = \frac{1}{16} = 20 \\[0.6em]
+y &= \frac{22 \cdot 22 + 2 \cdot 2}{1 - 15} = \frac{488}{-14} \\[0.4em]
+&= \frac{24}{15} = 24 \cdot 2 = 19.
+\end{aligned}
+$$
+
+The inverses are right because $16 \cdot 20 = 320 = 1$ and $15 \cdot 2 = 30 = 1$. So $2B = (20, 19)$. Going on in the same way:
+
+| Multiple | Point |
+| --- | --- |
+| $1B$ | $(2, 22)$ |
+| $2B$ | $(20, 19)$ |
+| $3B$ | $(18, 3)$ |
+| $4B$ | $(11, 3)$ |
+| $5B$ | $(9, 19)$ |
+| $6B$ | $(27, 22)$ |
+| $7B$ | $(0, 1)$ |
+
+$(0, 1)$ is the zero of this addition, so the multiples repeat after 7. The real curve does the same after a huge number of steps, called $L$, close to $2^{252}$.
+
+<details>
+<summary>Try it: is $(18, 3)$ really on the curve?</summary>
+
+$x^2 = 324 = 5$ and $y^2 = 9$. Left: $-5 + 9 = 4$. Right: $1 + 2 \cdot 5 \cdot 9 = 91 = 4 \pmod{29}$. Yes.
+
+</details>
+
+</details>
+
+### Signing, and why the check works
+
+The 32 secret bytes are hashed into two secrets: the number $a$ and a string $h$. To sign a message $M$, with $H$ for SHA-512:
+
+$$
+\begin{aligned}
+r &= H(h \,\|\, M), & R &= rB, \\
+k &= H(R \,\|\, A \,\|\, M), & s &= r + k a \bmod L.
+\end{aligned}
+$$
+
+The signature is the pair $(R, s)$: 64 bytes. Whoever has $A$ and $M$ computes $k$ and checks
+
+$$
+sB = R + kA.
+$$
+
+It holds for an honest signature because $sB = (r + ka)B = rB + k(aB)$. Change a letter of $M$ and $k$ changes, so a different $s$ would be needed, and only someone who knows $a$ can compute it.
+
+<details>
+<summary>Worked example: sign and verify on the small curve</summary>
+
+Here $L = 7$. Let the private key be $a = 3$, so $A = 3B = (18, 3)$. Say the hashes gave $r = 4$ and $k = 4$.
+
+$$
+\begin{aligned}
+R &= 4B = (11, 3) \\
+s &= 4 + 4 \cdot 3 = 16 = 2 \pmod 7.
+\end{aligned}
+$$
+
+The verifier computes the two sides:
+
+$$
+\begin{aligned}
+sB &= 2B = (20, 19) \\
+R + kA &= 4B + 4 \cdot 3B = 16B \\
+&= 2B = (20, 19).
+\end{aligned}
+$$
+
+Equal, so the signature is valid. If the message had been changed so that $k = 5$, the right side would be $4B + 15B = 19B = 5B = (9, 19)$, and the signature would be refused.
+
+<details>
+<summary>Try it: take $a = 3$, $r = 6$ and $k = 2$. What is $s$, and does it verify?</summary>
+
+$s = 6 + 2 \cdot 3 = 12 = 5 \pmod 7$, so $sB = 5B = (9, 19)$. The other side is $6B + 2 \cdot 3B = 12B = 5B$. It verifies.
+
+</details>
+
+</details>
+
+### The number that must never repeat
+
+Look at $r$. It is computed from the secret and the message, not drawn at random. That is deliberate. In ECDSA, an older and very common scheme, every signature needs a fresh random number $k$, and using one twice gives the private key away. That is <Term id="nonce-reuse">nonce reuse</Term>. With message hashes $h_1, h_2$ and private key $d$, the two signatures are
+
+$$
+\begin{aligned}
+s_1 &= k^{-1}(h_1 + r d) \pmod n \\
+s_2 &= k^{-1}(h_2 + r d) \pmod n.
+\end{aligned}
+$$
+
+Subtract, and $d$ drops out. Then put $k$ back in:
+
+$$
+k = \frac{h_1 - h_2}{s_1 - s_2}, \qquad d = \frac{s_1 k - h_1}{r} \pmod n.
+$$
+
+Everything on the right is public. In Ed25519 two different messages get unrelated values of $r$, even on a device whose random generator is broken.
+
+<details>
+<summary>Worked example: recover an ECDSA key from two signatures</summary>
+
+Small numbers: $n = 101$. The attacker sees two signatures with the same $r$, here 58. That is how a repeated $k$ shows:
+
+- message hash $h_1 = 20$, signature $s_1 = 3$
+- message hash $h_2 = 75$, signature $s_2 = 74$
+
+First the one-time number:
+
+$$
+\begin{aligned}
+k &= \frac{20 - 75}{3 - 74} = \frac{-55}{-71} = \frac{46}{30} \\[0.4em]
+&= 46 \cdot 64 = 2944 = 15 \pmod{101}.
+\end{aligned}
+$$
+
+Then the private key:
+
+$$
+\begin{aligned}
+d &= \frac{3 \cdot 15 - 20}{58} = \frac{25}{58} \\[0.4em]
+&= 25 \cdot 54 = 1350 = 37 \pmod{101}.
+\end{aligned}
+$$
+
+Check it against the second signature: $15^{-1} = 27$, and $27 \cdot (75 + 58 \cdot 37) = 27 \cdot 100 = 2700 = 74$. The key is 37.
+
+<details>
+<summary>Try it: what if an Ed25519 signer did repeat $r$?</summary>
+
+It would be just as bad, and that is why $r$ is derived. On the small curve ($L = 7$), suppose one $r$ was used twice: $k_1 = 4$ with $s_1 = 2$, and $k_2 = 6$ with $s_2 = 1$. Find $a$.
+
+From $s_1 - s_2 = (k_1 - k_2)\,a$ we get $1 = -2a = 5a$, and $5 \cdot 3 = 15 = 1 \pmod 7$. So $a = 3$, the private key from before.
+
+</details>
+
+</details>
+
+## 2. A name made from the key
+
+A signature shows that *some* key signed. Which key belongs to your server? The crate makes the name out of the key, so there is nothing to look up:
+
+$$
+\begin{aligned}
+m &= \texttt{bayt machine id v1} \,\|\, \texttt{00} \,\|\, \langle 32 \rangle \,\|\, A \\
+\mathrm{id}(A) &= \mathrm{base32}\bigl(\mathrm{SHA256}(m)\,[0..160)\bigr)
+\end{aligned}
+$$
+
+Here $m$ is what gets hashed, and $\langle 32 \rangle$ is the key's length in 4 bytes. $[0..160)$ means that only the first 160 bits are kept. Anyone who is shown a key can do the <Term id="sha-256">SHA-256</Term> hash and compare. Nobody has to vouch for the name.
+
+<details>
+<summary>Worked example: from the public key to the 32 characters</summary>
+
+The input of the hash is 55 bytes: the label (18), a zero byte, the length (4), the key (32).
+
+```text wrap
+62617974206d616368696e6520696420763100 00000020 d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a
+```
+
+The hash, of which the first 20 bytes are kept:
+
+```text
+b0495803997676478aeaa96f1873ada53ca0ba9e   kept
+c8a3e9a223d9e16438630632                   dropped
+```
+
+Base32 takes 5 bits at a time: 0 to 25 are `a` to `z`, and 26 to 31 are `2` to `7`. The first five bytes, `b0 49 58 03 99`, are 40 bits and make eight characters:
+
+```text
+10110 00001 00100 10101 10000 00000 11100 11001
+  22     1     4    21    16     0    28    25
+   w     b     e     v     q     a     4     z
+```
+
+That is `wbevqa4z`, the beginning of the id.
+
+<details>
+<summary>Try it: the next two bytes are `76 76`. Which three characters follow?</summary>
+
+`76 76` is `0111 0110 0111 0110`. In groups of five: `01110`, `11001`, `11011`, and one bit left over for the next character. That is 14, 25 and 27: `o`, `z`, `3`. The id does go on with `oz3`.
+
+</details>
+
+</details>
+
+### Is 160 bits enough?
+
+There are two different questions here, with very different answers.
+
+**Can somebody take over your server's id?** They would need another key with the same 160 bits, a <Term id="second-preimage">second preimage</Term>. That takes about $2^{160}$ tries. Attacking the key itself, at $2^{126}$, would be quicker, and that is out of reach too.
+
+**Can two ids coincide by accident?** Here the <Term id="birthday-bound">birthday bound</Term> applies. Among $q$ machines there are $q(q-1)/2$ pairs, and each pair coincides with probability $2^{-160}$:
+
+$$
+\Pr[\text{clash}] \le \frac{q(q-1)}{2} \cdot 2^{-160} \approx \frac{q^2}{2^{161}}.
+$$
+
+It stays tiny until $q$ comes near $2^{80}$.
+
+<details>
+<summary>Worked example: a billion machines, and an id that is too short</summary>
+
+For a billion machines, $q = 10^9$:
+
+$$
+\frac{(10^9)^2}{2^{161}} = \frac{10^{18}}{2.92 \times 10^{48}} \approx 3.4 \times 10^{-31}.
+$$
+
+The probability reaches one half at about $1.18 \cdot 2^{80} \approx 1.4 \times 10^{24}$ machines. At a trillion new keys a second, that takes some 45,000 years.
+
+Now shorten the id to 20 bits, about a million values. With only 1,000 machines there are 499,500 pairs:
+
+$$
+1 - e^{-499500 / 1048576} = 1 - e^{-0.476} \approx 38\%.
+$$
+
+A million possible names, a thousand machines, and already better than one chance in three of a clash.
+
+<details>
+<summary>Try it: a 40-bit id and a million machines. Is that safe?</summary>
+
+There are about $5 \times 10^{11}$ pairs and $2^{40} \approx 1.1 \times 10^{12}$ values. The ratio is 0.45, so the probability is $1 - e^{-0.45} \approx 37\%$. Not safe. The rule of thumb says the same: $\sqrt{2^{40}} = 2^{20}$, which is about a million.
+
+</details>
+
+</details>
+
+That $2^{80}$ is also the cost of making two keys *of your own* with one id. It is the smallest number in the design. It lets nobody take over another machine, but a system that needs to be sure there is only one key behind an id should store the key as well.
+
+### It has to fit in a web address
+
+The id is made to be a <Term id="dns-label-machine-id">DNS label</Term>, so a relay can give each machine an address such as `wbevqa4z….relay.example`. RFC 1035 allows 63 bytes for a label, and DNS ignores upper and lower case.
+
+| Spelling | Length | Fits in 63? | Survives lower-casing? |
+| --- | --- | --- | --- |
+| SHA-256 in hex | 64 | no, by one | yes |
+| SHA-256 in base64 | 43 | yes | no |
+| SHA-256 in base32 | 52 | yes | yes |
+| **160 bits in base32** | **32** | **yes** | **yes** |
+
+<details>
+<summary>Worked example: the length of the whole address</summary>
+
+Each base32 character carries 5 bits, so 160 bits take $160 / 5 = 32$ characters, with nothing left over and no padding.
+
+The address `<id>.relay.example` has $32 + 1 + 13 = 46$ characters. A whole name may have 253, so the crate limits a relay's domain to $253 - 32 - 1 = 220$.
+
+<details>
+<summary>Try it: could we afford 320 bits?</summary>
+
+$320 / 5 = 64$ characters. One too many for a label. The longest that fits is 63 characters, or 315 bits.
+
+</details>
+
+</details>
+
+## 3. One meaning, one sequence of bytes
+
+A signature covers bytes. If two different statements can have the same bytes, then one signature says both. The simplest way to fall into this is to join the fields:
+
+$$
+\texttt{"ab"} \,\|\, \texttt{"c"} \;=\; \texttt{"abc"} \;=\; \texttt{"a"} \,\|\, \texttt{"bc"}
+$$
+
+The fix is <Term id="length-prefix-framing">length-prefixed framing</Term>. A label comes first, then a zero byte, then each field with its length in front, always in 4 bytes:
+
+$$
+\begin{aligned}
+E(P, f_1, \dots, f_n) = {}& P \,\|\, \texttt{00} \\
+& \|\, \langle |f_1| \rangle \,\|\, f_1 \\
+& \|\, \cdots \\
+& \|\, \langle |f_n| \rangle \,\|\, f_n
+\end{aligned}
+$$
+
+<figure class="focus-figure">
+<svg class="focus-svg framing-svg" viewBox="0 0 400 268" role="img" aria-label="Without lengths, two different pairs of fields give the same bytes. With lengths in front, the bytes differ.">
+  <text x="16" y="20" fill="var(--muted)" font-size="14">Joined: the same bytes</text>
+  <text x="16" y="52" fill="var(--text)" font-size="14">{'"ab", "c"'}</text>
+  <g font-family="var(--font-mono)" font-size="13" text-anchor="middle">
+    <rect x="92" y="32" width="58" height="30" rx="4" fill="var(--accent-soft)" stroke="var(--accent)" />
+    <text x="121" y="52" fill="var(--text)">61 62</text>
+    <rect x="154" y="32" width="34" height="30" rx="4" fill="var(--bg)" stroke="var(--muted)" />
+    <text x="171" y="52" fill="var(--text)">63</text>
+  </g>
+  <text x="16" y="88" fill="var(--text)" font-size="14">{'"a", "bc"'}</text>
+  <g font-family="var(--font-mono)" font-size="13" text-anchor="middle">
+    <rect x="92" y="68" width="34" height="30" rx="4" fill="var(--accent-soft)" stroke="var(--accent)" />
+    <text x="109" y="88" fill="var(--text)">61</text>
+    <rect x="130" y="68" width="58" height="30" rx="4" fill="var(--bg)" stroke="var(--muted)" />
+    <text x="159" y="88" fill="var(--text)">62 63</text>
+  </g>
+  <text x="216" y="71" text-anchor="middle" fill="var(--accent)" font-size="22" font-weight="700">=</text>
+  <line x1="16" y1="118" x2="384" y2="118" stroke="var(--border)" />
+  <text x="16" y="146" fill="var(--muted)" font-size="14">With lengths: never the same</text>
+  <text x="16" y="178" fill="var(--text)" font-size="14">{'"ab", "c"'}</text>
+  <g font-family="var(--font-mono)" font-size="13" text-anchor="middle">
+    <rect x="92" y="158" width="76" height="30" rx="4" fill="var(--bg)" stroke="var(--border)" />
+    <text x="130" y="178" fill="var(--muted)">00000002</text>
+    <rect x="172" y="158" width="58" height="30" rx="4" fill="var(--accent-soft)" stroke="var(--accent)" />
+    <text x="201" y="178" fill="var(--text)">61 62</text>
+    <rect x="234" y="158" width="76" height="30" rx="4" fill="var(--bg)" stroke="var(--border)" />
+    <text x="272" y="178" fill="var(--muted)">00000001</text>
+    <rect x="314" y="158" width="34" height="30" rx="4" fill="var(--bg)" stroke="var(--muted)" />
+    <text x="331" y="178" fill="var(--text)">63</text>
+  </g>
+  <text x="16" y="214" fill="var(--text)" font-size="14">{'"a", "bc"'}</text>
+  <g font-family="var(--font-mono)" font-size="13" text-anchor="middle">
+    <rect x="92" y="194" width="76" height="30" rx="4" fill="var(--bg)" stroke="var(--border)" />
+    <text x="130" y="214" fill="var(--muted)">00000001</text>
+    <rect x="172" y="194" width="34" height="30" rx="4" fill="var(--accent-soft)" stroke="var(--accent)" />
+    <text x="189" y="214" fill="var(--text)">61</text>
+    <rect x="210" y="194" width="76" height="30" rx="4" fill="var(--bg)" stroke="var(--border)" />
+    <text x="248" y="214" fill="var(--muted)">00000002</text>
+    <rect x="290" y="194" width="58" height="30" rx="4" fill="var(--bg)" stroke="var(--muted)" />
+    <text x="319" y="214" fill="var(--text)">62 63</text>
+  </g>
+  <text x="366" y="197" text-anchor="middle" fill="var(--accent)" font-size="22" font-weight="700">≠</text>
+  <text x="130" y="246" text-anchor="middle" fill="var(--muted)" font-size="13">length</text>
+  <text x="189" y="246" text-anchor="middle" fill="var(--muted)" font-size="13">field</text>
+</svg>
+<figcaption>The lengths mark the borders, so no letter can move from one field to the next.</figcaption>
+</figure>
+
+**Claim.** $E$ is injective: if two statements have the same bytes, they are the same statement.
+
+**Proof.** We show that the bytes can be taken apart in only one way.
+
+1. The label is plain text and contains no zero byte. So the first zero byte is the one after the label, and that gives us $P$.
+2. The next 4 bytes are a length $m$, and the $m$ bytes after them are $f_1$. Now we stand exactly where the next length begins.
+3. Repeat until the bytes run out. That gives every field, and their number.
+
+No step left a choice, so the bytes determine the statement. ∎
+
+A property test in the crate runs this decoder against the encoder on random statements.
+
+<details>
+<summary>Worked example: count the 127 bytes of the answer</summary>
+
+| Part | Bytes |
+| --- | --- |
+| `bayt probe v1` and the zero byte | 13 + 1 = 14 |
+| nonce | 4 + 32 = 36 |
+| machine id | 4 + 32 = 36 |
+| `relay` | 4 + 5 = 9 |
+| `relayed` | 4 + 7 = 11 |
+| local address, empty | 4 + 0 = 4 |
+| `relay.example` | 4 + 13 = 17 |
+| **Total** | **127** |
+
+The empty field still takes 4 bytes. That is how "no address" stays different from a missing field.
+
+<details>
+<summary>Try it: read `00000001 61 00000000 00000002 62 63`</summary>
+
+Length 1: `a`. Length 0: an empty field. Length 2: `bc`. So the fields are `"a"`, `""`, `"bc"`, and nothing else has these bytes.
+
+</details>
+
+<details>
+<summary>Try it: would a separator such as `|` have been enough?</summary>
+
+Only if no field can contain it. With `|` between them, the fields `"a|b"`, `"c"` and the fields `"a"`, `"b|c"` both give `a|b|c`. A nonce is 32 random bytes and can contain any byte, so no separator is safe here.
+
+</details>
+
+</details>
+
+The framing is one half of a <Term id="canonical-encoding">canonical encoding</Term>. The other half is the values: `Relay.Example:443` and `relay.example` are the same host on HTTPS, but not the same bytes. The crate's types give each value one spelling before it is signed.
+
+## 4. One key, many purposes
+
+The server's key signs more than answers to probes. It links the machine to an account, opens a relay connection, and names its own successor. A signature made for one of these must be worthless for the others.
+
+That is <Term id="domain-separation">domain separation</Term>. Every label has three parts:
+
+```text
+bayt        probe        v1
+namespace   statement    version
+```
+
+A different statement, a different product or a different version starts with different bytes. So this follows from the proof above:
+
+> If a signature made for statement $X$ were valid for another statement $Y$, it would be a valid signature on bytes the key never signed. That would be a forgery of Ed25519 itself.
+
+It covers swapping one field, replaying across kinds of statement, and replaying across products. There is also no function in the crate that signs raw bytes, so nobody can be talked into signing a label they didn't mean.
+
+<details>
+<summary>Worked example: one key in two products</summary>
+
+The same 32-byte key, used with the namespace `bayt` and with the namespace `example`:
+
+```text
+bayt      wbevqa4zoz3epcxkvfxrq45nuu6kbou6
+example   kohnlucrpecg34wnkrascwezi5l22qs3
+```
+
+The signed bytes already part ways at the first one:
+
+```text
+"bayt probe v1"     62 61 79 74 20 70 72 6f ...
+"example probe v1"  65 78 61 6d 70 6c 65 20 ...
+```
+
+A signature from one is refused by the other, even with the same nonce and the same id inside.
+
+<details>
+<summary>Try it: why can't a namespace contain a space?</summary>
+
+The space ends the namespace. If spaces were allowed, the namespace `a` with the label `b probe v1` and the namespace `a b` with the label `probe v1` would both begin with `a b probe v1`. The crate allows only `a-z`, `0-9` and `-`, so the first space is always the border.
+
+</details>
+
+</details>
+
+In Rust the namespace is part of the type. Your product picks its own once, and mixing up two products' ids doesn't compile:
+
+```rust title="Your own namespace"
+use bayt_identity::{Namespace, ProtocolDomain, scoped};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Example {}
+
+impl ProtocolDomain for Example {
+    const NAMESPACE: Namespace = Namespace::from_static("example");
+    const PAIRING_BASE: &'static str = "https://example.com/pair";
+}
+
+pub type SecretKey = scoped::SecretKey<Example>;
+pub type MachineId = scoped::MachineId<Example>;
+```
+
+## 5. Fresh, not recorded
+
+A recording of a true answer has a perfectly valid signature. <Term id="replay-resistance">Replay resistance</Term> needs something inside the signed bytes that ties them to this moment. There are two ways to get it.
+
+**When you can ask, use a nonce.** The phone picks 32 random bytes and accepts only an answer that contains them. After $q$ questions, the chance that any nonce ever repeated is at most $q^2 / 2^{257}$.
+
+**When you can't ask, use a time.** Some statements are made ahead, such as the one for a session key. They carry an expiry time (`UnixMillis`, the milliseconds since 1970), and the reader compares it with its own clock:
+
+$$
+\text{now} - 24\,\text{h} \;<\; \text{expires} \;\le\; \text{now} + 72\,\text{h}.
+$$
+
+The left side forgives a clock that runs fast. The right side refuses a statement that claims to be valid for years.
+
+<details>
+<summary>Worked example: how wrong may a clock be?</summary>
+
+The server makes a statement at noon on Monday. It lasts 48 hours, so it expires at noon on Wednesday. Three readers look at it right away. Each accepts what expires after one time and up to another, all at noon:
+
+| Clock | After | Up to | Result |
+| --- | --- | --- | --- |
+| Mon (right) | Sun | Thu | accepted |
+| Sun (slow) | Sat | Wed | accepted |
+| Thu (fast) | Wed | Sun | refused |
+
+So a clock may be a day slow, or almost three days fast. For the nonces: after $2^{50}$ questions, a million billion, the chance of any repeat is $2^{100} / 2^{257} = 2^{-157}$.
+
+<details>
+<summary>Try it: the session key is stolen on Monday at noon. How long can the thief use it?</summary>
+
+With correct clocks, until the left side fails: $\text{now} - 24\,\text{h} = \text{expires}$. That is 24 hours after Wednesday noon, so Thursday noon. 72 hours in all.
+
+</details>
+
+</details>
+
+Until it expires, a statement with a time *can* be replayed. Such a message should do no harm when it arrives twice.
+
+## 6. Tying the encryption to the same machine
+
+So far the phone knows who answered. The relay can still read along. Secrecy needs an encrypted session, and that session has to be tied to the same id, or the relay could sit in the middle of it.
+
+Two well-known protocols do this work. The crate doesn't run them; it writes the bytes that tie them to one machine.
+
+- **Noise** sets up the session. Both sides mix a <Term id="noise-prologue">prologue</Term> into the handshake: the machine's id, the kind of route and the relay's host. If they disagree on any of it, the handshake fails.
+- **CPace** turns the short code you type at pairing into a strong key. Its <Term id="cpace-channel-binding">channel identifier</Term> contains the machine's id, so a code typed for your server leads nowhere with another one.
+
+<details>
+<summary>Worked example: the two bindings, byte by byte</summary>
+
+```text title="CPace channel identifier, 56 bytes"
+"bayt sealed pair v1" 00
+00000020 "wbevqa4zoz3epcxkvfxrq45nuu6kbou6"
+```
+
+```text title="Noise prologue, 86 bytes"
+"bayt sealed prologue v1" 00
+00000020 "wbevqa4zoz3epcxkvfxrq45nuu6kbou6"
+00000005 "relay"
+0000000d "relay.example"
+```
+
+Both use the framing from section 3, so the proof covers them too.
+
+<details>
+<summary>Try it: check the two totals</summary>
+
+Channel identifier: $19 + 1 + 4 + 32 = 56$. Prologue: $23 + 1 + (4 + 32) + (4 + 5) + (4 + 13) = 86$.
+
+</details>
+
+</details>
+
+When a machine gets a new key, its id changes too. A <Term id="key-handover">key handover</Term> saves you from pairing again: the old key signs a statement that names the new one, and devices that trusted the old key follow.
+
+## 7. Handling the secret itself
+
+**Comparing.** The ordinary way to compare two byte strings stops at the first difference, and the time it takes tells how much was right. Secret keys are compared with the `subtle` crate, in <Term id="constant-time-comparison">constant time</Term>: combine the differences of *all* bytes, then look once.
+
+$$
+\begin{gathered}
+D = (a_1 \oplus b_1) \mid \cdots \mid (a_n \oplus b_n) \\
+a = b \iff D = 0.
+\end{gathered}
+$$
+
+$\oplus$ is XOR, which gives 0 only for equal bytes. $\mid$ is OR, which keeps every bit that was ever set.
+
+<details>
+<summary>Worked example: one difference, and what leaking it would cost</summary>
+
+Compare `5a c3 10` with `5a c1 10`:
+
+```text
+5a ^ 5a = 00
+c3 ^ c1 = 02
+10 ^ 10 = 00      00 | 02 | 00 = 02, not zero: different
+```
+
+All three bytes were read, wherever the difference was.
+
+With the early exit, an attacker who measures time precisely can find a 32-byte secret one byte at a time: at most $32 \cdot 256 = 8192$ guesses, where there should be $2^{256}$.
+
+<details>
+<summary>Try it: compute $D$ for `3f 00 a1` against `bf 00 a1`</summary>
+
+`3f ^ bf = 80`, and the other two are `00`. $D$ = `80`, so they differ. The work was the same as if the last byte had been the wrong one.
+
+</details>
+
+</details>
+
+**Forgetting.** Freed memory keeps its contents until something overwrites it. The crate wipes a secret key when it is dropped, with <Term id="zeroize">`zeroize`</Term>, whose writes the compiler may not remove. Printing a key for debugging shows only its public half.
+
+## Where the guarantees stop holding
+
+Every promise above rests on something. This is what breaks it:
+
+- **Someone reads your server's memory or its key file.** Then they *are* your server, and no signature can tell. Wiping memory shortens the time a secret lies around. It doesn't protect a machine that is compromised while it runs.
+- **The first meeting goes wrong.** If an attacker replaces the code on the screen when you pair, the phone stores the attacker's id, and everything after that verifies.
+- **The relay only listens.** A verified answer says who is there. It hides nothing. Secrecy begins with the session of section 6.
+- **The clock is wrong.** Set a clock back, and expired statements are valid again. Nonces don't have this weakness.
+- **The key is used elsewhere.** The argument of section 4 covers statements in this encoding. A program that signs arbitrary bytes with the same key breaks it. Give each program its own key.
+- **A large quantum computer is built.** <Term id="shor-algorithm">Shor's algorithm</Term> would find the private key from the public one, and Ed25519 would be over. The hash holds up better: a second preimage would still take about $2^{80}$ steps, one after another.
+- **There is a bug.** The crate has tests, published vectors and a second implementation in C# that agrees with it. It has had no independent audit.
+
+### The way to version 2
+
+Every label ends in a version for this reason. The path from `v1` to `v2` is planned, not built:
+
+<div class="diagram">
+
+```mermaid
+flowchart TB
+    a["v1 today<br/>Ed25519"] --> b["Add a v2 key<br/>Ed25519 + post-quantum"]
+    b --> c["Old key signs<br/>the handover"]
+    c --> d["Devices trust<br/>the v2 id"]
+    d --> e["v1 statements<br/>refused"]
+```
+
+</div>
+
+The order matters. The handover must be signed, and v1 switched off, *before* Ed25519 can be broken; after that, anyone could sign one. A `v1` signature can't pass for a `v2` one at any point, because the labels differ.
+
+## Use it
+
+```rust title="Ask, sign, check"
+use bayt_identity::{
+    Host, Nonce, ProbeStatement, Reached, Scheme, SecretKey,
+};
+
+let server = SecretKey::generate()?;
+let known_id = server.machine_id(); // what the phone stores at pairing
+
+let question = ProbeStatement::new(
+    Nonce::generate()?,
+    known_id,
+    "relay".parse()?,
+    Reached::Relayed,
+    Host::normalize("relay.example", Scheme::Https)?,
+);
+let signature = server.sign(&question);
+
+let key = server.public_key();
+known_id.check(&key)?;              // the key belongs to the id
+key.verify(&question, &signature)?; // and it signed this very question
+```
+
+From here:
+
+- [The crate](https://github.com/aboudzein/bayt/tree/main/crates/bayt-identity) and the order to read it in
+- [CONCEPTS.md](https://github.com/aboudzein/bayt/blob/main/crates/bayt-identity/docs/CONCEPTS.md): the precise statements, the full proof and the references
+- [ADR-0001](https://github.com/aboudzein/bayt/blob/main/crates/bayt-identity/docs/ADR-0001-domain-separated-machine-identity.md): what was decided, and what it costs
+- [The glossary](../glossary/)

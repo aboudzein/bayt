@@ -1,0 +1,28 @@
+en:
+  title: >-
+    Zeroize
+  short_intuition: >-
+    Overwrite a secret with zeros as soon as you're done with it, so it doesn't lie around in memory waiting for somebody to find it.
+  real_life_example: >-
+    When the program drops a `SecretKey`, its 32 bytes become `00 00 00 …` before the memory is given back.
+  full_explanation: |
+    Freeing memory doesn't clear it. The old bytes stay until something else writes there, and can turn up in a crash report or through a bug that reads too far.
+
+    Writing zeros by hand isn't enough either: the compiler sees that nobody reads them and removes the write. The `zeroize` crate uses writes the compiler must keep.
+
+    It makes the window shorter but doesn't close it. Copies left in registers or on the stack, memory the system moved to disk, and an attacker who reads the process while it runs are all out of its reach.
+ar:
+  title: >-
+    مسح السر من الذاكرة (zeroize)
+  short_intuition: >-
+    اكتب أصفارًا فوق السر فور انتهائك منه، حتى لا يبقى في الذاكرة بانتظار من يجده.
+  real_life_example: >-
+    عندما ينتهي البرنامج من `SecretKey` (المفتاح السري)، تصبح بايتاته الـ 32 كلها `00 00 00 …` قبل أن تعود الذاكرة للنظام.
+  full_explanation: |
+    تحرير الذاكرة لا يمسحها. البايتات القديمة تبقى حتى يكتب شيء آخر فوقها، وقد تظهر في تقرير عطل، أو بسبب خطأ برمجي يقرأ أبعد مما يجب.
+
+    وكتابة الأصفار بنفسك لا تكفي: المترجم (Compiler) يرى أن لا أحد سيقرأها فيحذف الكتابة ليسرّع البرنامج. مكتبة `zeroize` تستخدم كتابة لا يحق للمترجم حذفها.
+
+    هذا يقصّر مدة الخطر ولا يلغيها. النسخ الباقية داخل المعالج، والذاكرة التي نقلها النظام إلى القرص، ومن يقرأ ذاكرة البرنامج وهو يعمل، كلها خارج قدرته.
+related: [constant-time-comparison, ed25519]
+modules: [identity]

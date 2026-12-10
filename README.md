@@ -1,0 +1,58 @@
+# Bayt
+
+> *Bayt means a house.* It is the identity, trust and systems foundation that stands alongside [Bunyan](https://github.com/aboudzein/bunyan), the structure, and [Jisr](https://github.com/aboudzein/jisr), the bridge: who a machine is, whom it trusts, and what crosses the wire.
+
+**Bayt** is a public multi-crate Rust workspace of standalone systems primitives. Each crate is written for two readers:
+
+1. **A human studying the subject from first principles**: short modules in a reading order, the mathematics worked through with small numbers, decision records, and examples that print every byte.
+2. **A systems engineer embedding a module cleanly**: zero-I/O cores, no framework, no global state, strict lints (`unsafe_code = "deny"`, `missing_docs = "warn"`), and formats fixed by test vectors.
+
+Read the illustrated explainer on the companion site: **[aboudzein.github.io/bayt](https://aboudzein.github.io/bayt/)** ([Arabic edition](https://aboudzein.github.io/bayt/ar/identity/))
+
+## Modules
+
+| Crate | Status | Focus | Explainer |
+| --- | --- | --- | --- |
+| [`bayt-identity`](crates/bayt-identity) | **Live** | Machine identity: Ed25519 keys, self-certifying 32-character DNS-label ids, and domain-separated signed statements with one canonical encoding | [aboudzein.github.io/bayt/identity/](https://aboudzein.github.io/bayt/identity/) |
+| `bayt-spaces` | Planned | Who shares what with whom: spaces, members and roles | — |
+| `bayt-approvals` | Planned | Asking a person before something irreversible happens, and remembering the answer | — |
+| `bayt-sealed` | Planned | End-to-end encrypted sessions and pairing (Noise and CPace) over the identities above | — |
+| `bayt-relay` | Planned | Reaching a machine behind NAT through a relay that can't read what it carries | — |
+| `bayt-acp` | Planned | Harness primitives for driving coding agents over the Agent Client Protocol | — |
+
+## Human Reading Guide
+
+Every live crate follows the same path:
+
+1. Start with the illustrated explainer, **[aboudzein.github.io/bayt/identity/](https://aboudzein.github.io/bayt/identity/)**. It opens with a real case, byte by byte, before any theory.
+2. **`crates/<name>/README.md`**: scope, module map and a minimal snippet.
+3. **`crates/<name>/docs/CONCEPTS.md`**: the definitions, the proofs, and where they stop holding.
+4. **`crates/<name>/docs/ADR-*.md`**: why the crate is shaped the way it is, and what that costs.
+5. **`crates/<name>/src/lib.rs`**: the order to read the source in.
+6. **`crates/<name>/examples/walkthrough.rs`**: a program you can trace line by line.
+
+## Quickstart
+
+```bash
+# Run every test: unit, property, golden vectors and doctests
+cargo test --workspace --all-features
+
+# Follow one machine's identity from its key to its successor's, with every byte printed
+cargo run -p bayt-identity --example walkthrough
+
+# Read the API documentation
+cargo doc --workspace --all-features --no-deps --open
+```
+
+To use a crate, pin a commit:
+
+```toml
+[dependencies]
+bayt-identity = { git = "https://github.com/aboudzein/bayt", rev = "<commit>" }
+```
+
+The crates need Rust 1.88 or later. They have had no independent security audit.
+
+## License
+
+Dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), copyright `aboudzein`.

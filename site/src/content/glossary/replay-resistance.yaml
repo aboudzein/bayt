@@ -1,0 +1,28 @@
+en:
+  title: >-
+    Replay resistance
+  short_intuition: >-
+    A recording of yesterday's honest answer must not work today. The question has to change each time, or the answer has to expire.
+  real_life_example: >-
+    The relay saves the server's answer and plays it back tomorrow. The phone asked with a new random number, the answer contains the old one, and it is refused.
+  full_explanation: |
+    A replayed message has a perfectly valid signature: the real key made it. So the signature alone can't help. Something *inside* the signed bytes must be tied to this moment.
+
+    If the verifier can ask, it sends a random nonce and accepts only an answer that contains it. If it can't, the signer writes a time into the statement and the verifier checks it against its clock.
+
+    The second way leaves a window in which a copy still works, so such a message should do no harm when it arrives twice. It is also only as good as the clock.
+ar:
+  title: >-
+    منع إعادة الإرسال
+  short_intuition: >-
+    تسجيل لجواب صادق من الأمس يجب ألا ينفع اليوم. إما أن يتغيّر السؤال كل مرة، أو أن تنتهي صلاحية الجواب.
+  real_life_example: >-
+    يحفظ الخادم الوسيط جواب خادمك ويعيد إرساله غدًا. لكن الهاتف سأل هذه المرة برقم عشوائي جديد، والجواب فيه الرقم القديم، فيُرفض.
+  full_explanation: |
+    الرسالة المعادة (Replay) توقيعها صحيح تمامًا، لأن المفتاح الحقيقي هو الذي صنعه. فالتوقيع وحده لا يكفي، ويجب أن يكون *داخل* البايتات الموقّعة شيء مرتبط بهذه اللحظة.
+
+    إذا كان الطرف الذي يتحقق يستطيع أن يسأل، يرسل رقمًا عشوائيًا ولا يقبل إلا جوابًا يحتويه. وإذا لم يستطع، يكتب الموقّع وقتًا داخل الرسالة ويقارنه الآخر بساعته.
+
+    الطريقة الثانية تترك مدة تبقى فيها النسخة صالحة، لذلك يجب أن تكون رسالة كهذه بلا ضرر إذا وصلت مرتين. وهي أيضًا لا تكون أدق من الساعة التي نقارن بها.
+related: [nonce, domain-separation, relay]
+modules: [identity]

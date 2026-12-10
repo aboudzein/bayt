@@ -1,0 +1,99 @@
+---
+import Base from '../../layouts/Base.astro';
+import LangSwitch from '../../components/LangSwitch.astro';
+import { SITE, withBase } from '../../consts';
+import { SITE_ORIGIN } from '../../lib/glossary';
+import { getCollection } from 'astro:content';
+
+const liveModules = await getCollection('modules', ({ data }) => data.lang === 'ar');
+
+const plannedModules = [
+  { crateName: 'bayt-spaces', description: 'من يشارك ماذا ومع من: مساحات وأعضاء وأدوار.' },
+  { crateName: 'bayt-approvals', description: 'سؤال الإنسان قبل أي خطوة لا رجعة فيها، وتذكّر جوابه.' },
+  {
+    crateName: 'bayt-sealed',
+    description: 'جلسات مشفّرة من الطرف إلى الطرف، وربط الأجهزة برمز قصير، فوق الهويات التي تراها هنا.',
+  },
+  {
+    crateName: 'bayt-relay',
+    description: 'الوصول إلى جهاز خلف راوتر البيت عبر خادم وسيط لا يستطيع قراءة ما يمرّ به.',
+  },
+  { crateName: 'bayt-acp', description: 'أدوات لتشغيل وكلاء البرمجة عبر بروتوكول ACP (Agent Client Protocol).' },
+];
+
+const enUrl = `${SITE_ORIGIN}${withBase('/')}`;
+const arUrl = `${SITE_ORIGIN}${withBase('/ar/')}`;
+---
+
+<Base
+  title="النسخة العربية"
+  description="«بيت» مجموعة حزم Rust صغيرة ومستقلة، مكتوبة لتُقرأ: من هذا الجهاز، وهل نثق به، وماذا قال بالضبط؟"
+  lang="ar"
+  alternates={{ en: enUrl, ar: arUrl }}
+>
+  <section class="intro">
+    <div class="glossary-head-top">
+      <h1>
+        <span>بيت</span>
+        <span dir="ltr">Bayt</span>
+      </h1>
+      <LangSwitch lang="ar" enHref={withBase('/')} arHref={withBase('/ar/')} />
+    </div>
+    <div class="epigraph">
+      <p>
+        «بيت» هو أساس الهوية والثقة، ويقف إلى جانب{' '}
+        <a href="https://aboudzein.github.io/bunyan/ar/">بُنيان</a> و<a href="https://aboudzein.github.io/jisr/ar/">جسر</a>.
+      </p>
+    </div>
+    <p>
+      هو مشروع مفتوح المصدر بلغة Rust، مقسوم إلى حزم صغيرة لا تتصل بالشبكة ولا تلمس الملفات بنفسها. كل حزمة تجيب عن
+      سؤال واحد يخصّ الأجهزة التي تعمل معًا: من هذا؟ هل أثق به؟ وماذا قال بالضبط؟ وكلها مكتوبة لتُقرأ: الرياضيات
+      محلولة بأرقام صغيرة، ومعها كلام صريح عن المكان الذي تنتهي عنده الضمانات.
+    </p>
+    <p class="muted">
+      <a href={withBase('/ar/identity/')}>ابدأ من الهوية ←</a> ·{' '}
+      <a href={withBase('/ar/glossary/')}>المصطلحات</a> ·{' '}
+      <a href={SITE.github}>GitHub</a>
+    </p>
+  </section>
+
+  <section>
+    <h2 class="section-title">الحزم المتاحة</h2>
+    <ul class="module-list">
+      {
+        liveModules.map((mod) => (
+          <li class="module-card">
+            <div class="module-card-head">
+              <span class="module-name" dir="ltr">{mod.data.crateName}</span>
+              <span class="badge">متاحة</span>
+            </div>
+            <p class="module-desc">{mod.data.description}</p>
+            <div class="module-links">
+              <a href={withBase('/ar/identity/')}>اقرأ الشرح ←</a>
+              <a href={withBase('/identity/')} hreflang="en" dir="ltr">English</a>
+              <a href={`${SITE.github}/tree/main/${mod.data.repoPath}`}>الكود</a>
+              <a href={`${SITE.github}/blob/main/${mod.data.repoPath}/examples/walkthrough.rs`}>مثال يعمل</a>
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section>
+    <h2 class="section-title">حزم قادمة</h2>
+    <ul class="module-list">
+      {
+        plannedModules.map((mod) => (
+          <li class="module-card">
+            <div class="module-card-head">
+              <span class="module-name" dir="ltr">{mod.crateName}</span>
+              <span class="badge badge-planned">قريبًا</span>
+            </div>
+            <p class="module-desc muted">{mod.description}</p>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+</Base>
