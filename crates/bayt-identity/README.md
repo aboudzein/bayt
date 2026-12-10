@@ -2,7 +2,7 @@
 
 **Zero-I/O machine identity.** An Ed25519 key pair, a name derived from its public half, and signed statements that each mean exactly one thing, in exactly one protocol.
 
-Illustrated explainer: **[aboudzein.github.io/bayt/identity/](https://aboudzein.github.io/bayt/identity/)** ([Arabic edition](https://aboudzein.github.io/bayt/ar/identity/))
+Illustrated explainer: **[bayt.craftnotes.dev/identity/](https://bayt.craftnotes.dev/identity/)** ([Arabic edition](https://bayt.craftnotes.dev/ar/identity/))
 
 ## Input → what happens → output
 

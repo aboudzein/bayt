@@ -11,8 +11,8 @@ import { remarkReadingTime } from './src/plugins/remark-reading-time.mjs';
 import { remarkMermaidPre } from './src/plugins/remark-mermaid-pre.mjs';
 
 export default defineConfig({
-  site: 'https://aboudzein.github.io',
-  base: '/bayt',
+  site: 'https://bayt.craftnotes.dev',
+  base: '/',
   trailingSlash: 'ignore',
   integrations: [
     // Must come before mdx() so Expressive Code handles fenced blocks in .mdx files.

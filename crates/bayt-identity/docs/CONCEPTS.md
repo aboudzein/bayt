@@ -1,6 +1,6 @@
 # Concepts
 
-What `bayt-identity` promises, why the promises hold, and where they stop. The [explainer](https://aboudzein.github.io/bayt/identity/) covers the same ground with pictures and worked numbers.
+What `bayt-identity` promises, why the promises hold, and where they stop. The [explainer](https://bayt.craftnotes.dev/identity/) covers the same ground with pictures and worked numbers.
 
 ## 1. The setting and the attacker
 

@@ -7,13 +7,13 @@
 1. **A human studying the subject from first principles**: short modules in a reading order, the mathematics worked through with small numbers, decision records, and examples that print every byte.
 2. **A systems engineer embedding a module cleanly**: zero-I/O cores, no framework, no global state, strict lints (`unsafe_code = "deny"`, `missing_docs = "warn"`), and formats fixed by test vectors.
 
-Read the illustrated explainer on the companion site: **[aboudzein.github.io/bayt](https://aboudzein.github.io/bayt/)** ([Arabic edition](https://aboudzein.github.io/bayt/ar/identity/))
+Read the illustrated explainer on the companion site: **[bayt.craftnotes.dev](https://bayt.craftnotes.dev/)** ([Arabic edition](https://bayt.craftnotes.dev/ar/identity/))
 
 ## Modules
 
 | Crate | Status | Focus | Explainer |
 | --- | --- | --- | --- |
-| [`bayt-identity`](crates/bayt-identity) | **Live** | Machine identity: Ed25519 keys, self-certifying 32-character DNS-label ids, and domain-separated signed statements with one canonical encoding | [aboudzein.github.io/bayt/identity/](https://aboudzein.github.io/bayt/identity/) |
+| [`bayt-identity`](crates/bayt-identity) | **Live** | Machine identity: Ed25519 keys, self-certifying 32-character DNS-label ids, and domain-separated signed statements with one canonical encoding | [bayt.craftnotes.dev/identity/](https://bayt.craftnotes.dev/identity/) |
 | `bayt-spaces` | Planned | Who shares what with whom: spaces, members and roles | — |
 | `bayt-approvals` | Planned | Asking a person before something irreversible happens, and remembering the answer | — |
 | `bayt-sealed` | Planned | End-to-end encrypted sessions and pairing (Noise and CPace) over the identities above | — |
@@ -24,7 +24,7 @@ Read the illustrated explainer on the companion site: **[aboudzein.github.io/bay
 
 Every live crate follows the same path:
 
-1. Start with the illustrated explainer, **[aboudzein.github.io/bayt/identity/](https://aboudzein.github.io/bayt/identity/)**. It opens with a real case, byte by byte, before any theory.
+1. Start with the illustrated explainer, **[bayt.craftnotes.dev/identity/](https://bayt.craftnotes.dev/identity/)**. It opens with a real case, byte by byte, before any theory.
 2. **`crates/<name>/README.md`**: scope, module map and a minimal snippet.
 3. **`crates/<name>/docs/CONCEPTS.md`**: the definitions, the proofs, and where they stop holding.
 4. **`crates/<name>/docs/ADR-*.md`**: why the crate is shaped the way it is, and what that costs.
