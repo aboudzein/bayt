@@ -1,0 +1,24 @@
+en:
+  title: >-
+    Reference monitor
+  short_intuition: >-
+    One small, always-consulted checkpoint that every action must pass through. It can't be skipped, can't be tampered with, and is small enough to check completely.
+  real_life_example: >-
+    Every request in the walkthrough, from a local test run to a $60.00 top-up, goes through `ReferenceMonitor::evaluate`, which answers `Allow`, `Deny` or `Elevate` and touches no network, disk or clock.
+  full_explanation: |
+    Anderson's 1972 report for the U.S. Air Force named three requirements for a reference monitor: **complete mediation** (it is invoked on every access), **tamper resistance** (the thing being checked can't change the checker), and **verifiability** (it is small and simple enough to be analysed and tested completely).
+
+    `ReferenceMonitor` meets them this way. `evaluate` validates the request, classifies its content, checks revocations and spend caps, then searches grants and policy, in that fixed order, before anything runs; `commit_authorized_effect` re-checks all of it before it counts a use or a spend. Fixed-core rules are re-validated on construction, on `set_rule`, and when a policy or grant is deserialized from JSON. And the whole monitor is a pure function of its inputs and an explicit `now: u64`, so property tests can run it hundreds of times per law.
+ar:
+  title: >-
+    مراقب المرجع (Reference monitor)
+  short_intuition: >-
+    نقطة تفتيش واحدة صغيرة تُستشار دائمًا، ويجب أن يمرّ بها كل فعل. لا يمكن تجاوزها، ولا العبث بها، وهي صغيرة بما يكفي لفحصها بالكامل.
+  real_life_example: >-
+    كل طلب في المثال العملي، من تشغيل اختبار محلي إلى شحن رصيد بمبلغ 60.00 دولارًا، يمرّ عبر `ReferenceMonitor::evaluate` الذي يجيب `Allow` أو `Deny` أو `Elevate`، دون أن يلمس شبكة أو قرصًا أو ساعة.
+  full_explanation: |
+    حدّد تقرير أندرسون لسلاح الجو الأمريكي عام 1972 ثلاثة شروط لمراقب المرجع: **الوساطة الكاملة** (يُستدعى عند كل وصول)، و**مقاومة العبث** (ما يُفحَص لا يستطيع تغيير الفاحص)، و**قابلية التحقق** (صغير وبسيط بما يكفي لتحليله واختباره بالكامل).
+
+    يحقق `ReferenceMonitor` الشروط الثلاثة هكذا. تتحقق `evaluate` من صحة الطلب، وتصنّف محتواه، وتفحص الإلغاءات وسقوف الإنفاق، ثم تبحث في الأذونات والسياسة، بهذا الترتيب الثابت، قبل أن يُنفَّذ أي شيء. وتعيد `commit_authorized_effect` فحص كل ذلك قبل أن تحتسب استعمالًا أو مبلغًا مصروفًا. وقواعد النواة الثابتة يُعاد التحقق منها عند الإنشاء، وعند `set_rule`، وعند قراءة سياسة أو إذن من JSON. والمراقب كله دالة نقية في مدخلاتها وفي وقت صريح `now: u64`، فتستطيع اختبارات الخصائص تشغيله مئات المرات لكل قانون.
+related: [object-capability, algebraic-elevation, fixed-core-authority, sans-io-crypto]
+modules: [capability]

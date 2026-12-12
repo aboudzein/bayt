@@ -1,0 +1,24 @@
+en:
+  title: >-
+    Invisible-character escaping
+  short_intuition: >-
+    Show the approver every character, including the ones a screen would hide or use to reorder text, as a visible code like `[U+202E]`. What you approve is what you see.
+  real_life_example: >-
+    A file name that a screen draws as `invoiceexe.pdf` is really `invoice`, the bidi override U+202E, then `fdp.exe`. The approval card shows `invoice[U+202E]fdp.exe`.
+  full_explanation: |
+    Some Unicode characters draw nothing at all: zero-width spaces and joiners (U+200B to U+200D), the byte-order mark U+FEFF, tag characters (U+E0020 to U+E007F). Others, the bidirectional controls U+202A to U+202E and U+2066 to U+2069, change the order in which the characters around them are drawn. This is the trick behind "Trojan Source" (Boucher and Anderson, 2021): text that reads one way and means another.
+
+    `CanonicalDisplay::from_request` rewrites every Unicode 16 format character (category `Cf`), U+2028, U+2029, U+007F, C1 controls and every C0 control except newline and tab as `[U+XXXX]`, and counts them in `escaped_count`. It escapes only the display. The digest is computed over the original bytes. If the digest were computed over the escaped text, a literal `[U+202E]` typed by the sender and a real U+202E would collide.
+ar:
+  title: >-
+    كشف المحارف الخفية (Invisible-character escaping)
+  short_intuition: >-
+    اعرض على صاحب الموافقة كل محرف، حتى المحارف التي تخفيها الشاشة أو تستعملها لإعادة ترتيب النص، رمزًا ظاهرًا مثل `[U+202E]`. ما توافق عليه هو ما تراه.
+  real_life_example: >-
+    اسم ملف ترسمه الشاشة `invoiceexe.pdf` هو في الحقيقة `invoice` ثم محرف عكس الاتجاه U+202E ثم `fdp.exe`. وبطاقة الموافقة تعرضه `invoice[U+202E]fdp.exe`.
+  full_explanation: |
+    بعض محارف Unicode لا ترسم شيئًا: المسافات والوصلات ذات العرض الصفري (من U+200B إلى U+200D)، وعلامة ترتيب البايتات U+FEFF، ومحارف الوسوم (من U+E0020 إلى U+E007F). وبعضها، أي محارف التحكم في الاتجاه من U+202A إلى U+202E ومن U+2066 إلى U+2069، يغيّر ترتيب رسم المحارف من حوله. وهذه حيلة «Trojan Source» (بوشيه وأندرسون، 2021): نص يُقرأ بمعنى ويعني شيئًا آخر. وقارئ العربية يعرف هذه المحارف جيدًا، فعلامة الحرف العربي U+061C واحدة منها، وهي تُكشف أيضًا.
+
+    تعيد `CanonicalDisplay::from_request` كتابة كل محرف تنسيق في Unicode 16 (الصنف `Cf`)، وU+2028 وU+2029 وU+007F، ومحارف التحكم C1، وكل محارف التحكم C0 ما عدا السطر الجديد والجدولة، على صورة `[U+XXXX]`، وتعدّها في `escaped_count`. والكشف للعرض فقط. البصمة تُحسب على البايتات الأصلية. ولو حُسبت على النص المكشوف لتطابق نص `[U+202E]` يكتبه المرسل حرفيًا مع المحرف U+202E الحقيقي.
+related: [exact-payload-binding, fixed-core-authority, canonical-encoding]
+modules: [capability]

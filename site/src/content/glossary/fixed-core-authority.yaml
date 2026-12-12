@@ -1,0 +1,24 @@
+en:
+  title: >-
+    Fixed-core authority
+  short_intuition: >-
+    Four kinds of action always need the owner, every time, for that exact action. No configuration, delegation or clever wording can lower the bar.
+  real_life_example: >-
+    `policy.set_rule(EffectClass::Payment, Authority::Autonomous)` returns `Err(FixedCoreLoosening { effect: Payment, attempted: Autonomous })`.
+  full_explanation: |
+    The fixed core is `Payment`, `Credential`, `SecretAccess` and `AccountSecurity`. The floor is enforced in layers, so that removing any one check still leaves the others.
+
+    **Policy.** `PolicyTable::set_rule`, `from_rules` and deserialization refuse any fixed-core rule weaker than `Owner`, and `effective_authority` returns `Owner` for fixed-core classes regardless of the table. **Grants.** `JobScope` and `Standing` grants refuse fixed-core classes outright. A fixed-core request is covered only by a grant that is owner-issued, not attenuated, `SingleUse`, and `ExactPayload` for that request's digest. **Content.** `raise_effect` lifts a request into the fixed core when it carries structured money, or when its outward text mentions payments, credentials, account security or secrets, after removing invisible characters that could split a keyword.
+ar:
+  title: >-
+    صلاحية النواة الثابتة (Fixed-core authority)
+  short_intuition: >-
+    أربعة أنواع من الأفعال تحتاج المالك دائمًا، في كل مرة، ولذلك الفعل بعينه. لا إعداد ولا تفويض ولا صياغة ذكية تستطيع خفض هذا الحد.
+  real_life_example: >-
+    الاستدعاء `policy.set_rule(EffectClass::Payment, Authority::Autonomous)` يعيد `Err(FixedCoreLoosening { effect: Payment, attempted: Autonomous })`.
+  full_explanation: |
+    النواة الثابتة هي `Payment` و`Credential` و`SecretAccess` و`AccountSecurity`. والحد مفروض على طبقات، بحيث تبقى الطبقات الأخرى إذا أُزيل أي فحص منها.
+
+    **السياسة.** ترفض `PolicyTable::set_rule` و`from_rules` وقراءةُ الجدول من JSON أيَّ قاعدة للنواة الثابتة أضعف من `Owner`، وتعيد `effective_authority` القيمة `Owner` لأصناف النواة الثابتة مهما كان في الجدول. **الأذونات.** أذونات `JobScope` و`Standing` ترفض أصناف النواة الثابتة رفضًا تامًا. ولا يغطي طلبًا من النواة الثابتة إلا إذن من المالك، غير مشتق، من نوع `SingleUse`، ومن نوع `ExactPayload` لبصمة ذلك الطلب. **المحتوى.** ترفع `raise_effect` الطلب إلى النواة الثابتة إذا حمل مبلغًا ماليًا منظّمًا، أو إذا ذكر نصه الخارج مدفوعات أو بيانات دخول أو أمان حساب أو أسرارًا، بعد حذف المحارف الخفية التي قد تقسم الكلمة المفتاحية.
+related: [confused-deputy, exact-payload-binding, invisible-character-escaping]
+modules: [capability]

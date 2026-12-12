@@ -1,0 +1,24 @@
+en:
+  title: >-
+    Exact-payload binding
+  short_intuition: >-
+    An approval covers one precise set of bytes. Change a single character of the message, the target or an attachment, and the approval no longer applies.
+  real_life_example: >-
+    The approved message ends in `mirror.` and hashes to `afa671f7…`. The same message ending in `mirror!` hashes to `3faacf2d…`, so the owner's grant doesn't cover it and the monitor asks again.
+  full_explanation: |
+    `EffectRequest::canonical_bytes` writes every field in a fixed order. Each variable-length field is preceded by its length as 8 big-endian bytes, optional fields start with a presence byte (`0x00` or `0x01`), and attachments are sorted by `(sha256, name, size)`. The first field is the domain tag `bayt-capability-payload-v1`. Because a reader can always tell where one field ends and the next begins, two different requests can't produce the same bytes. The only exception is attachment order, which is deliberately ignored.
+
+    The `PayloadDigest` is SHA-256 of those bytes. A `ScopeConstraint::ExactPayload(digest)` grant covers only a request with that digest, compared in constant time. The digest includes the *effective* class too, so a request that the classifier raises can't reuse a digest approved before it was raised.
+ar:
+  title: >-
+    الربط بالحمولة الدقيقة (Exact-payload binding)
+  short_intuition: >-
+    الموافقة تغطي مجموعة بايتات واحدة محددة. غيّر محرفًا واحدًا في الرسالة أو الوجهة أو مرفق، فلا تعود الموافقة صالحة.
+  real_life_example: >-
+    الرسالة الموافَق عليها تنتهي بـ `mirror.` وبصمتها `afa671f7…`. والرسالة نفسها حين تنتهي بـ `mirror!` بصمتها `3faacf2d…`، فلا يغطيها إذن المالك، ويسأل المراقب من جديد.
+  full_explanation: |
+    تكتب `EffectRequest::canonical_bytes` كل حقل بترتيب ثابت. يسبق كل حقل متغير الطول طولُه في 8 بايتات بترتيب big-endian، وتبدأ الحقول الاختيارية ببايت حضور (`0x00` أو `0x01`)، وتُرتَّب المرفقات حسب `(sha256, name, size)`. وأول حقل هو وسم المجال `bayt-capability-payload-v1`. ولأن القارئ يعرف دائمًا أين ينتهي حقل ويبدأ التالي، لا يمكن أن ينتج طلبان مختلفان البايتات نفسها. والاستثناء الوحيد ترتيب المرفقات، وهو مُهمَل عمدًا.
+
+    البصمة `PayloadDigest` هي SHA-256 لتلك البايتات. والإذن `ScopeConstraint::ExactPayload(digest)` لا يغطي إلا طلبًا له تلك البصمة، والمقارنة تتم في زمن ثابت. والبصمة تشمل الصنف *الفعلي* أيضًا، فالطلب الذي يرفعه المصنّف لا يستطيع إعادة استعمال بصمة وُوفق عليها قبل رفعه.
+related: [canonical-encoding, length-prefix-framing, sha-256, constant-time-comparison, invisible-character-escaping]
+modules: [capability]
