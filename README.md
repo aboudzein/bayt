@@ -14,9 +14,10 @@ Read the illustrated explainer on the companion site: **[bayt.craftnotes.dev](ht
 | Crate | Status | Focus | Explainer |
 | --- | --- | --- | --- |
 | [`bayt-identity`](crates/bayt-identity) | **Live** | Machine identity: Ed25519 keys, self-certifying 32-character DNS-label ids, and domain-separated signed statements with one canonical encoding | [bayt.craftnotes.dev/identity/](https://bayt.craftnotes.dev/identity/) |
-| [`bayt-install`](crates/bayt-install) | **Live** | Declarative host lifecycle: three-plane app specs, SHA-256 receipts, drift diagnostics, atomic migration rollback, and OS service/browser adapters | — |
+| [`bayt-install`](crates/bayt-install) | **Live** | Declarative host lifecycle: three-plane app specs, SHA-256 receipts, drift diagnostics, atomic migration rollback, and OS service/browser adapters | [bayt.craftnotes.dev/install/](https://bayt.craftnotes.dev/install/) |
+| [`bayt-capability`](crates/bayt-capability) | **Live** | Capability-based authority: monotonic grants, non-bypassable fixed core, canonical SHA-256 payload binding, invisible-Unicode display escaping, revocation, spend caps, and reference monitor | [bayt.craftnotes.dev/capability/](https://bayt.craftnotes.dev/capability/) |
 | `bayt-spaces` | Planned | Who shares what with whom: spaces, members and roles | — |
-| `bayt-approvals` | Planned | Asking a person before something irreversible happens, and remembering the answer | — |
+| `bayt-durable` | Planned | Durable execution journals, replayable step logs, and crash-safe state recovery | — |
 | `bayt-sealed` | Planned | End-to-end encrypted sessions and pairing (Noise and CPace) over the identities above | — |
 | `bayt-relay` | Planned | Reaching a machine behind NAT through a relay that can't read what it carries | — |
 | `bayt-acp` | Planned | Harness primitives for driving coding agents over the Agent Client Protocol | — |
@@ -43,6 +44,9 @@ cargo run -p bayt-identity --example walkthrough
 
 # Trace a full install, doctor check, migration rollback, and KeepData uninstall
 cargo run -p bayt-install --example walkthrough
+
+# Trace capability grants, fixed-core floor, invisible-Unicode escaping, spend caps, and revocation
+cargo run -p bayt-capability --example walkthrough
 
 # Read the API documentation
 cargo doc --workspace --all-features --no-deps --open

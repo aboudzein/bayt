@@ -33,6 +33,7 @@ jobs:
         run: cargo doc --workspace --all-features --no-deps --locked
       - run: cargo run -p bayt-identity --example walkthrough --locked
       - run: cargo run -p bayt-install --example walkthrough --locked
+      - run: cargo run -p bayt-capability --example walkthrough --locked
 
   msrv:
     name: Minimum Rust (1.88)

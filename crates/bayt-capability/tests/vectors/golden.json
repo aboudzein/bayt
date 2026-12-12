@@ -1,0 +1,90 @@
+{
+  "description": "Independent golden vectors verifying canonical byte framing, SHA-256 digests, 1-byte sensitivity, and invisible-Unicode display escaping.",
+  "requests": {
+    "release_post": {
+      "actor": "worker-01",
+      "declared_class": "public_publish",
+      "expected_effective_class": "public_publish",
+      "target": "blog/releases",
+      "summary": "Announce v0.1.0",
+      "text": "Bayt capability crate is ready.",
+      "scope_id": "job:5572",
+      "attachments": [
+        {
+          "name": "notes.md",
+          "content_ascii": "release notes"
+        },
+        {
+          "name": "cover.bin",
+          "content_hex": "00010203"
+        }
+      ],
+      "canonical_bytes_hex": "000000000000001a626179742d6361706162696c6974792d7061796c6f61642d76310000000000000009776f726b65722d3031000000000000000e7075626c69635f7075626c697368000000000000000e7075626c69635f7075626c697368000000000000000d626c6f672f72656c6561736573000000000000000f416e6e6f756e63652076302e312e3001000000000000001f42617974206361706162696c6974792063726174652069732072656164792e0100000000000000086a6f623a3535373200000000000000000203fffb8510e0e948bc68ba8efb893d63695f7dd5ec998f6710d9635afee14b53000000000000000d00000000000000086e6f7465732e6d64054edec1d0211f624fed0cbca9d4f9400b0e491c43742af2c5b0abebf0c990d800000000000000040000000000000009636f7665722e62696e",
+      "payload_digest": "017319dff2ad50e697d3281dea2e13127322ab339ba9a4570189c87a8d05a196"
+    },
+    "release_post_1byte_edit": {
+      "text": "Bayt capability crate is ready!",
+      "payload_digest": "3b67d1370fd2618bdee9a253a3dd2bded9609e23df2b2618bb11439965641208"
+    },
+    "bidi_zero_width_spoof": {
+      "actor": "worker-01",
+      "declared_class": "external_send",
+      "expected_effective_class": "credential",
+      "target": "ops\u202Echat",
+      "summary": "account help",
+      "text": "Reset p\u200Bassword now",
+      "canonical_bytes_hex": "000000000000001a626179742d6361706162696c6974792d7061796c6f61642d76310000000000000009776f726b65722d3031000000000000000d65787465726e616c5f73656e64000000000000000a63726564656e7469616c000000000000000a6f7073e280ae63686174000000000000000c6163636f756e742068656c7001000000000000001552657365742070e2808b617373776f7264206e6f7700000000000000000000",
+      "payload_digest": "dff965726ffbeb1baa1e940a394b7824f1370658867d9b64a435749614874ab6",
+      "expected_display_target": "ops[U+202E]chat",
+      "expected_display_text": "Reset p[U+200B]assword now",
+      "expected_escaped_count": 2
+    },
+    "structured_payment": {
+      "actor": "billing-bot",
+      "declared_class": "external_create",
+      "expected_effective_class": "payment",
+      "target": "vendor.example/checkout",
+      "summary": "Cloud invoice #42",
+      "money": {
+        "minor_units": 4999,
+        "currency": "USD"
+      },
+      "canonical_bytes_hex": "000000000000001a626179742d6361706162696c6974792d7061796c6f61642d7631000000000000000b62696c6c696e672d626f74000000000000000f65787465726e616c5f63726561746500000000000000077061796d656e74000000000000001776656e646f722e6578616d706c652f636865636b6f75740000000000000011436c6f756420696e766f69636520233432000001000000000000138700000000000000035553440000000000000000",
+      "payload_digest": "431e8bcb68b4a27413581c02a4c1d3fbcc5a941c7a82af879484ee4743238669"
+    }
+  },
+  "grants": {
+    "release_post_exact": {
+      "id": "grant-release-01",
+      "subject": "worker-01",
+      "issuer": "Owner",
+      "issued_at": 1800000000,
+      "expires_at": 1800086400,
+      "scope_digest": "017319dff2ad50e697d3281dea2e13127322ab339ba9a4570189c87a8d05a196",
+      "canonical_bytes_hex": "0000000000000018626179742d6361706162696c6974792d6772616e742d763100000000000000106772616e742d72656c656173652d30310000000000000009776f726b65722d303100000000006b49d200000000006b4b238000017319dff2ad50e697d3281dea2e13127322ab339ba9a4570189c87a8d05a1960000",
+      "grant_digest": "f48c346176a693bc3fcba825a33f3f9fee41436818edc9dc7c3f32be341f0c9d"
+    }
+  },
+  "display_escapes": [
+    {
+      "input": "invoice\u202Efdp.exe",
+      "expected": "invoice[U+202E]fdp.exe",
+      "escaped_count": 1
+    },
+    {
+      "input": "a\u2066b\u200Dc\uFEFFd\uDB40\uDC41",
+      "expected": "a[U+2066]b[U+200D]c[U+FEFF]d[U+E0041]",
+      "escaped_count": 4
+    },
+    {
+      "input": "ok\r\n\u001B[31m\u0007",
+      "expected": "ok[U+000D]\n[U+001B][31m[U+0007]",
+      "escaped_count": 3
+    },
+    {
+      "input": "plain\tline\n",
+      "expected": "plain\tline\n",
+      "escaped_count": 0
+    }
+  ]
+}
