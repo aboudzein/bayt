@@ -1,0 +1,28 @@
+en:
+  title: >-
+    Native Messaging
+  short_intuition: >-
+    The way a browser extension talks to a program on the computer: the browser reads a small JSON manifest, starts the program, and passes messages over its standard input and output.
+  real_life_example: >-
+    The manifest `dev.opensecond.host.json` points at `bin/opensecond`. Chrome's copy lists `allowed_origins`; Firefox's lists `allowed_extensions`. Each browser refuses the other's key.
+  full_explanation: |
+    Each message is a 4-byte length followed by JSON. The browser only starts the program for extensions named in the manifest's allowlist, and only finds the manifest in a fixed per-browser, per-platform directory, or through a registry key on Windows.
+
+    Chromium-family browsers (Chrome, Chromium, Brave, Edge) require `allowed_origins`; Firefox requires `allowed_extensions`. `render_manifest` emits one or the other, never both, and `AppSpec::validate` requires the matching list to be non-empty for every browser a spec targets.
+
+    The manifest's SHA-256 goes into the install receipt, so a stale manifest pointing at a deleted path shows up as drift.
+ar:
+  title: >-
+    المراسلة الأصلية (Native Messaging)
+  short_intuition: >-
+    الطريقة التي تتحدث بها إضافة المتصفح مع برنامج على الحاسوب: يقرأ المتصفح ملف JSON صغيرًا، ويشغّل البرنامج، ويمرّر الرسائل عبر الإدخال والإخراج القياسيين.
+  real_life_example: >-
+    الملف `dev.opensecond.host.json` يشير إلى `bin/opensecond`. نسخة Chrome فيها `allowed_origins`، ونسخة Firefox فيها `allowed_extensions`. وكل متصفح يرفض مفتاح الآخر.
+  full_explanation: |
+    كل رسالة طولها في 4 بايتات ثم JSON. ولا يشغّل المتصفح البرنامج إلا للإضافات المذكورة في القائمة المسموحة داخل الملف، ولا يجد الملف إلا في مجلد ثابت لكل متصفح ولكل نظام، أو عبر مفتاح في السجل (Registry) على Windows.
+
+    متصفحات عائلة Chromium (Chrome وChromium وBrave وEdge) تطلب `allowed_origins`، وFirefox يطلب `allowed_extensions`. تكتب `render_manifest` واحدًا منهما فقط، ولا تجمعهما أبدًا، وتشترط `AppSpec::validate` ألا تكون القائمة المناسبة فارغة لكل متصفح يستهدفه الوصف.
+
+    بصمة SHA-256 لهذا الملف تُسجَّل في إيصال التثبيت، فيظهر الملف القديم الذي يشير إلى مسار محذوف على أنه انحراف.
+related: [install-receipt, drift-detection]
+modules: [install]

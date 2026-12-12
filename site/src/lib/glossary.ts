@@ -15,6 +15,11 @@ export const MODULE_META: Record<
     enPath: withBase('/identity/'),
     arPath: withBase('/ar/identity/'),
   },
+  install: {
+    crateName: 'bayt-install',
+    enPath: withBase('/install/'),
+    arPath: withBase('/ar/install/'),
+  },
 };
 
 export async function getSortedGlossary(): Promise<GlossaryEntry[]> {

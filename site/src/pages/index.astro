@@ -46,12 +46,14 @@ const arUrl = `${SITE_ORIGIN}${withBase('/ar/')}`;
     </div>
     <p>
       It is a public Rust workspace of small crates that do no I/O of their own. Each one answers a single question
-      about machines that work together: who is this, do I trust it, and what exactly did it say? Each is written to be
-      read, with the mathematics worked through in small numbers and a plain account of where its promises stop.
+      about machines that work together: who is this, do I trust it, what exactly did it say, and how does it get onto a
+      machine and off again without leaving a mess? Each is written to be read, with the mathematics worked through in
+      small numbers and a plain account of where its promises stop.
     </p>
     <p class="muted">
       <a href={withBase('/identity/')}>Start with identity →</a> ·{' '}
-      <a href={withBase('/ar/identity/')} hreflang="ar">Arabic edition</a> ·{' '}
+      <a href={withBase('/install/')}>Install lifecycle</a> ·{' '}
+      <a href={withBase('/ar/')} hreflang="ar">Arabic edition</a> ·{' '}
       <a href={withBase('/glossary/')}>Glossary</a> ·{' '}
       <a href={SITE.github}>GitHub</a>
     </p>
@@ -105,7 +107,10 @@ const arUrl = `${SITE_ORIGIN}${withBase('/ar/')}`;
         Read <code>docs/CONCEPTS.md</code> for the proofs, and <code>docs/ADR-0001</code> for the choices and their cost.
       </li>
       <li>Follow the reading order at the top of <code>src/lib.rs</code>.</li>
-      <li>Run <code>cargo run -p bayt-identity --example walkthrough</code>: it prints every byte it signs.</li>
+      <li>
+        Run its walkthrough. <code>cargo run -p bayt-identity --example walkthrough</code> prints every byte it signs;{' '}
+        <code>cargo run -p bayt-install --example walkthrough</code> installs, migrates and removes an app in memory.
+      </li>
     </ol>
   </section>
 </Base>

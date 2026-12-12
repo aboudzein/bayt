@@ -14,11 +14,13 @@ const links =
     ? [
         { href: withBase('/ar/'), label: 'الرئيسية', exact: true },
         { href: withBase('/ar/identity/'), label: 'الهوية', exact: false },
+        { href: withBase('/ar/install/'), label: 'التثبيت', exact: false },
         { href: withBase('/ar/glossary/'), label: 'المصطلحات', exact: false },
       ]
     : [
         { href: withBase('/'), label: 'Modules', exact: true },
         { href: withBase('/identity/'), label: 'Identity', exact: false },
+        { href: withBase('/install/'), label: 'Install', exact: false },
         { href: withBase('/glossary/'), label: 'Glossary', exact: false },
       ];
 

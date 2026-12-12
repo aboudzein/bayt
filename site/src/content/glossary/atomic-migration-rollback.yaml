@@ -1,0 +1,28 @@
+en:
+  title: >-
+    Atomic migration with rollback
+  short_intuition: >-
+    Move an app to a new name or data layout in steps, with the way back computed before the first change, so a failed health check returns the machine to exactly where it was.
+  real_life_example: >-
+    Moving `legacy-app` to `opensecond` with a failing health check ends in `RolledBack` after 29 actions: the old key is byte-identical, `legacy-app.service` runs again, and no new file is left behind.
+  full_explanation: |
+    A `MigrationSpec` names the source app and schema version, the target `AppSpec`, the data to copy, the old units to stop, a snapshot directory and a marker file. `plan_migration` computes the forward steps and the `rollback_actions` without touching the host.
+
+    The phases are `Planned`, `LegacyStopped`, `Snapshotted`, `DataTransferred`, `Installed`, then `Completed` or `RolledBack`. User data is copied, never moved, so at every moment at least one complete copy of each secret exists.
+
+    The rollback actions carry the original bytes themselves, so they work even if the snapshot on disk could not be finished. A `Completed` marker makes re-runs return `AlreadyCompleted`; a `RolledBack` marker lets you fix the cause and try again.
+ar:
+  title: >-
+    الترحيل الذري مع التراجع (Atomic migration rollback)
+  short_intuition: >-
+    نقل التطبيق إلى اسم جديد أو ترتيب بيانات جديد على خطوات، مع حساب طريق العودة قبل أول تغيير، فإذا فشل فحص الصحة رجع الجهاز إلى ما كان عليه بالضبط.
+  real_life_example: >-
+    نقل `legacy-app` إلى `opensecond` مع فحص صحة فاشل ينتهي بـ `RolledBack` بعد 29 خطوة: المفتاح القديم مطابق بايتًا ببايت، و`legacy-app.service` يعمل من جديد، ولا يبقى أي ملف جديد.
+  full_explanation: |
+    يحدد `MigrationSpec` التطبيق القديم وإصدار بياناته، والوصف الجديد `AppSpec`، والبيانات التي تُنسخ، والخدمات القديمة التي تُوقف، ومجلد اللقطة، وملف العلامة. وتحسب `plan_migration` خطوات التقدم وخطوات التراجع `rollback_actions` دون أن تلمس الجهاز.
+
+    المراحل هي `Planned` ثم `LegacyStopped` ثم `Snapshotted` ثم `DataTransferred` ثم `Installed`، وبعدها `Completed` أو `RolledBack`. بيانات المستخدم تُنسخ ولا تُنقل، فتوجد في كل لحظة نسخة كاملة واحدة على الأقل من كل سر.
+
+    خطوات التراجع تحمل البايتات الأصلية بنفسها، فتعمل حتى لو لم تكتمل كتابة اللقطة على القرص. وعلامة `Completed` تجعل إعادة التشغيل تعيد `AlreadyCompleted`، وعلامة `RolledBack` تسمح لك بإصلاح السبب والمحاولة من جديد.
+related: [three-plane-separation, single-supervisor-daemon, install-receipt]
+modules: [install]

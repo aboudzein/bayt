@@ -25,4 +25,4 @@ ar:
 
     في `bayt-identity` استثناء واحد واضح: الدوال التي اسمها `generate` تطلب بايتات عشوائية من نظام التشغيل.
 related: [nonce, replay-resistance]
-modules: [identity]
+modules: [identity, install]

@@ -47,11 +47,13 @@ const arUrl = `${SITE_ORIGIN}${withBase('/ar/')}`;
     </div>
     <p>
       هو مشروع مفتوح المصدر بلغة Rust، مقسوم إلى حزم صغيرة لا تتصل بالشبكة ولا تلمس الملفات بنفسها. كل حزمة تجيب عن
-      سؤال واحد يخصّ الأجهزة التي تعمل معًا: من هذا؟ هل أثق به؟ وماذا قال بالضبط؟ وكلها مكتوبة لتُقرأ: الرياضيات
-      محلولة بأرقام صغيرة، ومعها كلام صريح عن المكان الذي تنتهي عنده الضمانات.
+      سؤال واحد يخصّ الأجهزة التي تعمل معًا: من هذا؟ هل أثق به؟ ماذا قال بالضبط؟ وكيف يُثبَّت البرنامج على الجهاز ويُزال
+      منه دون أن يترك فوضى؟ وكلها مكتوبة لتُقرأ: الرياضيات محلولة بأرقام صغيرة، ومعها كلام صريح عن المكان الذي تنتهي
+      عنده الضمانات.
     </p>
     <p class="muted">
       <a href={withBase('/ar/identity/')}>ابدأ من الهوية ←</a> ·{' '}
+      <a href={withBase('/ar/install/')}>دورة حياة التثبيت</a> ·{' '}
       <a href={withBase('/ar/glossary/')}>المصطلحات</a> ·{' '}
       <a href={SITE.github}>GitHub</a>
     </p>
@@ -69,8 +71,8 @@ const arUrl = `${SITE_ORIGIN}${withBase('/ar/')}`;
             </div>
             <p class="module-desc">{mod.data.description}</p>
             <div class="module-links">
-              <a href={withBase('/ar/identity/')}>اقرأ الشرح ←</a>
-              <a href={withBase('/identity/')} hreflang="en" dir="ltr">English</a>
+              <a href={withBase(`/ar/${mod.id.replace(/\.ar$/, '')}/`)}>اقرأ الشرح ←</a>
+              <a href={withBase(`/${mod.id.replace(/\.ar$/, '')}/`)} hreflang="en" dir="ltr">English</a>
               <a href={`${SITE.github}/tree/main/${mod.data.repoPath}`}>الكود</a>
               <a href={`${SITE.github}/blob/main/${mod.data.repoPath}/examples/walkthrough.rs`}>مثال يعمل</a>
             </div>

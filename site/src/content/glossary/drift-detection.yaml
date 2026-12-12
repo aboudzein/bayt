@@ -1,0 +1,28 @@
+en:
+  title: >-
+    Drift detection
+  short_intuition: >-
+    Noticing that an installed file is no longer what the installer wrote, by hashing it again and comparing with the recorded digest.
+  real_life_example: >-
+    Something overwrites `bin/opensecond` with `corrupted-binary` and mode `0644`. `doctor` reports `DriftedFile` (expected `08a10f0e…`, actual `9065633a…`) and `DriftedMode`; one `reconcile` heals both.
+  full_explanation: |
+    Drift is the gap between the declared state and the real one: a binary replaced by hand, a unit file deleted, a link pointing at a removed path, a browser manifest left over by an old version.
+
+    `doctor` reads the host through `HostView`, never changes it, and returns a `DoctorReport` of typed `Diagnostic`s. `is_healthy` means no errors; `is_clean` means no findings at all. Old units and paths that are still present are warnings.
+
+    With SHA-256, an accidental change that keeps the same digest happens with probability about `2^-256`, and a deliberate one needs a second preimage, for which no practical method is known.
+ar:
+  title: >-
+    كشف الانحراف (Drift detection)
+  short_intuition: >-
+    أن تلاحظ أن ملفًا مثبّتًا لم يعد كما كتبه المثبّت، بحساب بصمته من جديد ومقارنتها بالبصمة المسجلة.
+  real_life_example: >-
+    شيء ما يكتب `corrupted-binary` فوق `bin/opensecond` بصلاحية `0644`. فيبلّغ `doctor` عن `DriftedFile` (المتوقع `08a10f0e…` والموجود `9065633a…`) وعن `DriftedMode`، وخطوة `reconcile` واحدة تصلح الاثنين.
+  full_explanation: |
+    الانحراف هو المسافة بين الحالة الموصوفة والحالة الحقيقية: ملف تنفيذي استُبدل يدويًا، أو ملف خدمة حُذف، أو رابط يشير إلى مسار لم يعد موجودًا، أو ملف متصفح تركه إصدار قديم.
+
+    يقرأ `doctor` الجهاز عبر `HostView` ولا يغيّر فيه شيئًا، ويعيد تقريرًا `DoctorReport` فيه ملاحظات `Diagnostic` محددة النوع. `is_healthy` يعني لا أخطاء، و`is_clean` يعني لا ملاحظات إطلاقًا. والوحدات والمسارات القديمة التي ما زالت موجودة تُعدّ تحذيرات.
+
+    مع SHA-256، احتمال أن يتغير الملف صدفة وتبقى بصمته كما هي نحو `2^-256`، والتغيير المتعمّد يحتاج إلى أصل ثانٍ، ولا توجد طريقة عملية معروفة لإيجاده.
+related: [install-receipt, sha-256, idempotent-reconciliation]
+modules: [install]

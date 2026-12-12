@@ -609,13 +609,22 @@ html[dir='rtl'] .prose details[open] > summary::before {
   white-space: nowrap;
 }
 
-@media (max-width: 380px) {
+/* Up to phone widths, so long identifiers such as property-test names wrap instead of overflowing. */
+@media (max-width: 640px) {
   [dir='rtl'] .prose :not(pre) > code {
     display: inline-block;
     max-width: 100%;
     text-align: left;
     white-space: normal;
   }
+}
+
+/* A diagram label takes the direction of its own first words, so an Arabic label that mentions
+   a Latin name ("الطبقة 2: HooksPlane") reads right to left while the diagram itself stays unmirrored. */
+[dir='rtl'] .diagram svg foreignObject p,
+[dir='rtl'] .diagram svg foreignObject span,
+[dir='rtl'] .diagram svg text {
+  unicode-bidi: plaintext;
 }
 
 /* A code title takes the direction of its own words. */
