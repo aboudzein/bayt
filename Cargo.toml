@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/bayt-identity", "crates/bayt-install", "crates/bayt-capability", "crates/bayt-durable", "crates/bayt-vault"]
+members = ["crates/bayt-identity", "crates/bayt-install", "crates/bayt-capability", "crates/bayt-durable", "crates/bayt-vault", "crates/bayt-rebac"]
 
 [workspace.package]
 version = "0.1.0"

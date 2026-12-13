@@ -1,0 +1,188 @@
+{
+  "content_digests": {
+    "raw_abc": {
+      "input_ascii": "abc",
+      "sha256_raw": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+      "tagged_default": "c125b0fbbb5c71cd0ff072f6dc4f0cc28e2110cd8d0f2e47e84c0c6cdfd94b69"
+    },
+    "avalanche_v1": {
+      "tag": "bayt-rebac-content-v1",
+      "input_ascii": "tuple-payload-v1",
+      "digest": "2d72f83f9dd36f18e75da0d45479b8b0de34e287900656104e7e5bea9b4bb2ad"
+    },
+    "avalanche_v2": {
+      "tag": "bayt-rebac-content-v1",
+      "input_ascii": "tuple-payload-v2",
+      "digest": "18e63fb3e26ec6fe123ba4a71effc671fb11937ebb5c50cde8fa2756ecad1bcb"
+    },
+    "share_token": {
+      "tag": "bayt-rebac-share-token-v1",
+      "input_ascii": "rebac-invite-2026-secret-01",
+      "digest": "7a444217b798535693e7096d6bf2d223bf08082022e433175b453cd0590872e9"
+    }
+  },
+  "canonical_tuples": [
+    {
+      "canonical": "document:spec-1#viewer@user:alice",
+      "canonical_bytes_hex": "0000000000000013626179742d72656261632d7475706c652d76310000000000000008646f63756d656e740000000000000006737065632d310000000000000006766965776572010000000000000004757365720000000000000005616c696365",
+      "digest": "7f29bb9e14a6e5535be464989c63e0fbeb571d2882a1ac1ad2fb8c7285ea7a6e"
+    },
+    {
+      "canonical": "document:spec-1#viewer@group:eng#member",
+      "canonical_bytes_hex": "0000000000000013626179742d72656261632d7475706c652d76310000000000000008646f63756d656e740000000000000006737065632d31000000000000000676696577657202000000000000000567726f75700000000000000003656e6700000000000000066d656d626572",
+      "digest": "b4112bd33fe096eb6d86cfb43e467e26dbeca0ef7440eda41f32069dc8548864"
+    },
+    {
+      "canonical": "document:public-1#viewer@user:*",
+      "canonical_bytes_hex": "0000000000000013626179742d72656261632d7475706c652d76310000000000000008646f63756d656e7400000000000000087075626c69632d31000000000000000676696577657203000000000000000475736572",
+      "digest": "8f4b522b5db64f6a9640e89d6d3829a76664cc09baf3022b8c03c763f8efd1f5"
+    },
+    {
+      "canonical": "document:spec-1#parent@folder:design",
+      "canonical_bytes_hex": "0000000000000013626179742d72656261632d7475706c652d76310000000000000008646f63756d656e740000000000000006737065632d310000000000000006706172656e74010000000000000006666f6c646572000000000000000664657369676e",
+      "digest": "48b36526d8c800767f49e29e6ad3cda88bc2d56525fd8a01173913b56d8d221b"
+    }
+  ],
+  "witness_trees": [
+    {
+      "name": "direct_viewer_with_exclusion",
+      "object": "document:spec-1",
+      "relation": "can_view",
+      "subject": "user:alice",
+      "tuples": [
+        "document:spec-1#viewer@user:alice"
+      ],
+      "referenced_tuples": [
+        "document:spec-1#viewer@user:alice"
+      ],
+      "expected_witness": {
+        "Exclusion": {
+          "object": "document:spec-1",
+          "relation": "can_view",
+          "base_proof": {
+            "ComputedUserset": {
+              "object": "document:spec-1",
+              "relation": "can_view",
+              "target_relation": "viewer",
+              "proof": {
+                "Union": {
+                  "object": "document:spec-1",
+                  "relation": "viewer",
+                  "branch_index": 0,
+                  "proof": {
+                    "DirectTuple": {
+                      "tuple": "document:spec-1#viewer@user:alice"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "canonical_bytes_hex": "0000000000000015626179742d72656261632d7769746e6573732d7631080000000000000008646f63756d656e740000000000000006737065632d31000000000000000863616e5f76696577040000000000000008646f63756d656e740000000000000006737065632d31000000000000000863616e5f766965770000000000000006766965776572060000000000000008646f63756d656e740000000000000006737065632d3100000000000000067669657765720000000000000000010000000000000008646f63756d656e740000000000000006737065632d310000000000000006766965776572010000000000000004757365720000000000000005616c696365",
+      "digest": "e1a884eed1b9742540fe6f02791e9c39603e32c499a5c03723f42b221f38911e"
+    },
+    {
+      "name": "ttu_userset_membership_with_exclusion",
+      "object": "document:spec-2",
+      "relation": "can_view",
+      "subject": "user:bob",
+      "tuples": [
+        "document:spec-2#parent@folder:design",
+        "folder:design#viewer@group:eng#member",
+        "group:eng#member@user:bob"
+      ],
+      "referenced_tuples": [
+        "document:spec-2#parent@folder:design",
+        "folder:design#viewer@group:eng#member",
+        "group:eng#member@user:bob"
+      ],
+      "expected_witness": {
+        "Exclusion": {
+          "object": "document:spec-2",
+          "relation": "can_view",
+          "base_proof": {
+            "ComputedUserset": {
+              "object": "document:spec-2",
+              "relation": "can_view",
+              "target_relation": "viewer",
+              "proof": {
+                "Union": {
+                  "object": "document:spec-2",
+                  "relation": "viewer",
+                  "branch_index": 2,
+                  "proof": {
+                    "TupleToUserset": {
+                      "via_tuple": "document:spec-2#parent@folder:design",
+                      "computed_relation": "viewer",
+                      "proof": {
+                        "Union": {
+                          "object": "folder:design",
+                          "relation": "viewer",
+                          "branch_index": 0,
+                          "proof": {
+                            "UsersetMembership": {
+                              "via_tuple": "folder:design#viewer@group:eng#member",
+                              "proof": {
+                                "DirectTuple": {
+                                  "tuple": "group:eng#member@user:bob"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "canonical_bytes_hex": "0000000000000015626179742d72656261632d7769746e6573732d7631080000000000000008646f63756d656e740000000000000006737065632d32000000000000000863616e5f76696577040000000000000008646f63756d656e740000000000000006737065632d32000000000000000863616e5f766965770000000000000006766965776572060000000000000008646f63756d656e740000000000000006737065632d3200000000000000067669657765720000000000000002050000000000000008646f63756d656e740000000000000006737065632d320000000000000006706172656e74010000000000000006666f6c646572000000000000000664657369676e0000000000000006766965776572060000000000000006666f6c646572000000000000000664657369676e00000000000000067669657765720000000000000000030000000000000006666f6c646572000000000000000664657369676e000000000000000676696577657202000000000000000567726f75700000000000000003656e6700000000000000066d656d62657201000000000000000567726f75700000000000000003656e6700000000000000066d656d626572010000000000000004757365720000000000000003626f62",
+      "digest": "fc6748e9b5121403b76d410f38e5f8aaa3075e28f779e594d72f2a2578b5efe9"
+    },
+    {
+      "name": "wildcard_viewer_with_exclusion",
+      "object": "document:public-1",
+      "relation": "can_view",
+      "subject": "user:guest",
+      "tuples": [
+        "document:public-1#viewer@user:*"
+      ],
+      "referenced_tuples": [
+        "document:public-1#viewer@user:*"
+      ],
+      "expected_witness": {
+        "Exclusion": {
+          "object": "document:public-1",
+          "relation": "can_view",
+          "base_proof": {
+            "ComputedUserset": {
+              "object": "document:public-1",
+              "relation": "can_view",
+              "target_relation": "viewer",
+              "proof": {
+                "Union": {
+                  "object": "document:public-1",
+                  "relation": "viewer",
+                  "branch_index": 0,
+                  "proof": {
+                    "WildcardTuple": {
+                      "tuple": "document:public-1#viewer@user:*",
+                      "matched_subject": "user:guest"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "canonical_bytes_hex": "0000000000000015626179742d72656261632d7769746e6573732d7631080000000000000008646f63756d656e7400000000000000087075626c69632d31000000000000000863616e5f76696577040000000000000008646f63756d656e7400000000000000087075626c69632d31000000000000000863616e5f766965770000000000000006766965776572060000000000000008646f63756d656e7400000000000000087075626c69632d3100000000000000067669657765720000000000000000020000000000000008646f63756d656e7400000000000000087075626c69632d310000000000000006766965776572030000000000000004757365720100000000000000047573657200000000000000056775657374",
+      "digest": "897a4423d19481b3f255606e6623c2b84494b09e5a8a1a7178d1dbb16e13fbcc"
+    }
+  ]
+}

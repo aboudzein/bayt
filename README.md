@@ -16,7 +16,7 @@ Read the illustrated explainer on the companion site: **[bayt.craftnotes.dev](ht
 | [`bayt-identity`](crates/bayt-identity) | **Live** | Machine identity: Ed25519 keys, self-certifying 32-character DNS-label ids, and domain-separated signed statements with one canonical encoding | [bayt.craftnotes.dev/identity/](https://bayt.craftnotes.dev/identity/) |
 | [`bayt-install`](crates/bayt-install) | **Live** | Declarative host lifecycle: three-plane app specs, SHA-256 receipts, drift diagnostics, atomic migration rollback, and OS service/browser adapters | [bayt.craftnotes.dev/install/](https://bayt.craftnotes.dev/install/) |
 | [`bayt-capability`](crates/bayt-capability) | **Live** | Capability-based authority: monotonic grants, non-bypassable fixed core, canonical SHA-256 payload binding, invisible-Unicode display escaping, revocation, spend caps, and reference monitor | [bayt.craftnotes.dev/capability/](https://bayt.craftnotes.dev/capability/) |
-| `bayt-spaces` | Planned | Who shares what with whom: spaces, members and roles | — |
+| [`bayt-rebac`](crates/bayt-rebac) | **Live** | Relationship-based access control (Zanzibar): typed relation tuples, userset rewrite algebra, cycle-safe proof witnesses, Zookie New-Enemy protection, `expand`/`list_objects`, and attenuated expiring share links | [bayt.craftnotes.dev/rebac/](https://bayt.craftnotes.dev/rebac/) |
 | [`bayt-durable`](crates/bayt-durable) | **Live** | Durable execution: time-bounded leases, monotonic fencing tokens, hash-chained checkpoints, idempotent outbox ledger, deterministic backoff retries, and level-triggered reconciliation | [bayt.craftnotes.dev/durable/](https://bayt.craftnotes.dev/durable/) |
 | [`bayt-vault`](crates/bayt-vault) | **Live** | Cryptographic secret vault & non-exportable broker: `XChaCha20-Poly1305` envelopes with AAD slot/epoch binding, two-factor `Argon2id` + recovery-key KDF, `X25519` device wrapping, rollback-protected sync, host-allowlisted outbound brokering, and OS posture audits | [bayt.craftnotes.dev/vault/](https://bayt.craftnotes.dev/vault/) |
 | `bayt-sealed` | Planned | End-to-end encrypted sessions and pairing (Noise and CPace) over the identities above | — |
@@ -54,6 +54,9 @@ cargo run -p bayt-durable --example walkthrough
 
 # Trace two-factor KEK derivation, envelope sealing, epoch rotation, sync anti-rollback, X25519 wrapping, brokering, and OS posture audits
 cargo run -p bayt-vault --example walkthrough
+
+# Trace Zanzibar ReBAC checks, proof witnesses, Zookie New-Enemy defense, and share links
+cargo run -p bayt-rebac --example walkthrough
 
 # Read the API documentation
 cargo doc --workspace --all-features --no-deps --open

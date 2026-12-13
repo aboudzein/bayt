@@ -93,6 +93,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "bayt-rebac"
+version = "0.1.0"
+dependencies = [
+ "data-encoding",
+ "proptest",
+ "serde",
+ "serde_json",
+ "sha2",
+ "subtle",
+ "thiserror",
+]
+
+[[package]]
 name = "bayt-vault"
 version = "0.1.0"
 dependencies = [
