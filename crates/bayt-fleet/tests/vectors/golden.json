@@ -1,0 +1,573 @@
+{
+  "content_digests": {
+    "input_ascii": "bayt-fleet-node-v1",
+    "sha256_raw": "9b6524f8498a187e4db18b9d3d3b515f0e8bf50aec711c3512334c0522787edc",
+    "tagged_default": "868d7c061327c4551e1838edc018bcfaab38e75faf06037c37f50f25fa813031",
+    "custom_tag": "bayt-fleet-custom-tag",
+    "tagged_custom": "9ef446530cc39ab10b24171bb7294e4fe7ab46d328796edf95b9be3e000b1ecf"
+  },
+  "erfc_cases": [
+    {
+      "x": -10.0,
+      "erfc": 2.0
+    },
+    {
+      "x": -4.5,
+      "erfc": 1.999999999803384
+    },
+    {
+      "x": -4.0,
+      "erfc": 1.999999984582742
+    },
+    {
+      "x": -1.5,
+      "erfc": 1.9661051464753108
+    },
+    {
+      "x": -0.46875,
+      "erfc": 1.492613473217938
+    },
+    {
+      "x": -0.1,
+      "erfc": 1.1124629160182848
+    },
+    {
+      "x": 0.0,
+      "erfc": 1.0
+    },
+    {
+      "x": 0.1,
+      "erfc": 0.8875370839817152
+    },
+    {
+      "x": 0.46875,
+      "erfc": 0.507386526782062
+    },
+    {
+      "x": 1.0,
+      "erfc": 0.15729920705028513
+    },
+    {
+      "x": 2.0,
+      "erfc": 0.004677734981047265
+    },
+    {
+      "x": 4.0,
+      "erfc": 1.541725790028002e-08
+    },
+    {
+      "x": 4.0001,
+      "erfc": 1.5404564743590145e-08
+    },
+    {
+      "x": 5.0,
+      "erfc": 1.5374597944280351e-12
+    },
+    {
+      "x": 8.0,
+      "erfc": 1.1224297172982928e-29
+    },
+    {
+      "x": 12.0,
+      "erfc": 1.3562611692059042e-64
+    },
+    {
+      "x": 20.0,
+      "erfc": 5.3958656116079005e-176
+    },
+    {
+      "x": 25.0,
+      "erfc": 8.300172571196522e-274
+    }
+  ],
+  "phi_scenarios": [
+    {
+      "name": "lan_steady_20s",
+      "config": {
+        "window_size": 200,
+        "min_std_dev_ms": 500.0,
+        "acceptable_pause_ms": 3000.0,
+        "suspect_threshold": 8.0,
+        "offline_threshold": 12.0
+      },
+      "heartbeats_ms": [
+        20000,
+        40000,
+        60000,
+        80000,
+        100000
+      ],
+      "mean_ms": 20000.0,
+      "std_dev_ms": 500.0,
+      "evaluations": [
+        {
+          "now_ms": 100000,
+          "phi": 0.0,
+          "liveness": "alive"
+        },
+        {
+          "now_ms": 120000,
+          "phi": 4.2846959441933133e-10,
+          "liveness": "alive"
+        },
+        {
+          "now_ms": 123000,
+          "phi": 0.3010299956639812,
+          "liveness": "alive"
+        },
+        {
+          "now_ms": 125000,
+          "phi": 4.499334907556478,
+          "liveness": "alive"
+        },
+        {
+          "now_ms": 126000,
+          "phi": 9.005864327476703,
+          "liveness": "suspect"
+        },
+        {
+          "now_ms": 126518,
+          "phi": 12.004722617031268,
+          "liveness": "offline"
+        },
+        {
+          "now_ms": 127000,
+          "phi": 15.206142551017152,
+          "liveness": "offline"
+        },
+        {
+          "now_ms": 132000,
+          "phi": 72.01139873406753,
+          "liveness": "offline"
+        }
+      ]
+    },
+    {
+      "name": "wifi_jittery_20s",
+      "config": {
+        "window_size": 200,
+        "min_std_dev_ms": 500.0,
+        "acceptable_pause_ms": 3000.0,
+        "suspect_threshold": 8.0,
+        "offline_threshold": 12.0
+      },
+      "heartbeats_ms": [
+        20000,
+        37000,
+        60000,
+        77000,
+        100000,
+        117000,
+        140000
+      ],
+      "mean_ms": 20000.0,
+      "std_dev_ms": 3000.0,
+      "evaluations": [
+        {
+          "now_ms": 140000,
+          "phi": 3.8090934928855e-15,
+          "liveness": "alive"
+        },
+        {
+          "now_ms": 160000,
+          "phi": 0.07502601295781802,
+          "liveness": "alive"
+        },
+        {
+          "now_ms": 167000,
+          "phi": 1.0399517366131212,
+          "liveness": "alive"
+        },
+        {
+          "now_ms": 175000,
+          "phi": 4.499334907556478,
+          "liveness": "alive"
+        },
+        {
+          "now_ms": 180500,
+          "phi": 8.565983298315473,
+          "liveness": "suspect"
+        },
+        {
+          "now_ms": 185000,
+          "phi": 12.949818243952064,
+          "liveness": "offline"
+        }
+      ]
+    },
+    {
+      "name": "fast_window_eviction",
+      "config": {
+        "window_size": 4,
+        "min_std_dev_ms": 100.0,
+        "acceptable_pause_ms": 200.0,
+        "suspect_threshold": 5.0,
+        "offline_threshold": 9.0
+      },
+      "heartbeats_ms": [
+        1000,
+        2000,
+        3000,
+        4000,
+        5100,
+        6100
+      ],
+      "mean_ms": 1025.0,
+      "std_dev_ms": 100.0,
+      "evaluations": [
+        {
+          "now_ms": 6600,
+          "phi": 9.050213273603542e-14,
+          "liveness": "alive"
+        },
+        {
+          "now_ms": 7325,
+          "phi": 0.3010299956639812,
+          "liveness": "alive"
+        },
+        {
+          "now_ms": 7800,
+          "phi": 5.992643501050906,
+          "liveness": "suspect"
+        },
+        {
+          "now_ms": 8100,
+          "phi": 14.337749698455317,
+          "liveness": "offline"
+        }
+      ]
+    }
+  ],
+  "ewma_trajectory": {
+    "alpha": 0.3,
+    "steps": [
+      {
+        "cpu_usage": 0.2,
+        "ram_available_bytes": 34359738368,
+        "expected_cpu_usage": 0.2,
+        "expected_ram_available_bytes": 34359738368.0
+      },
+      {
+        "cpu_usage": 0.95,
+        "ram_available_bytes": 30064771072,
+        "expected_cpu_usage": 0.42499999999999993,
+        "expected_ram_available_bytes": 33071248179.199997
+      },
+      {
+        "cpu_usage": 0.25,
+        "ram_available_bytes": 32212254720,
+        "expected_cpu_usage": 0.37249999999999994,
+        "expected_ram_available_bytes": 32813550141.439995
+      },
+      {
+        "cpu_usage": null,
+        "ram_available_bytes": 32212254720,
+        "expected_cpu_usage": 0.37249999999999994,
+        "expected_ram_available_bytes": 32633161515.007996
+      },
+      {
+        "cpu_usage": 0.9,
+        "ram_available_bytes": null,
+        "expected_cpu_usage": 0.5307499999999999,
+        "expected_ram_available_bytes": 32633161515.007996
+      },
+      {
+        "cpu_usage": 0.9,
+        "ram_available_bytes": 12884901888,
+        "expected_cpu_usage": 0.6415249999999999,
+        "expected_ram_available_bytes": 26708683626.905594
+      },
+      {
+        "cpu_usage": 0.9,
+        "ram_available_bytes": 8589934592,
+        "expected_cpu_usage": 0.7190675,
+        "expected_ram_available_bytes": 21273058916.433914
+      }
+    ]
+  },
+  "hysteresis_trajectory": [
+    {
+      "sample": {
+        "cpu_usage": 0.78,
+        "mem_psi": 0.15,
+        "ram_available_bytes": 5368709120,
+        "battery_percent": 25.0,
+        "battery_plugged": false
+      },
+      "expected_reasons": []
+    },
+    {
+      "sample": {
+        "cpu_usage": 0.86,
+        "mem_psi": 0.15,
+        "ram_available_bytes": 5368709120,
+        "battery_percent": 25.0,
+        "battery_plugged": false
+      },
+      "expected_reasons": [
+        "cpu_usage"
+      ]
+    },
+    {
+      "sample": {
+        "cpu_usage": 0.75,
+        "mem_psi": 0.15,
+        "ram_available_bytes": 5368709120,
+        "battery_percent": 25.0,
+        "battery_plugged": false
+      },
+      "expected_reasons": [
+        "cpu_usage"
+      ]
+    },
+    {
+      "sample": {
+        "cpu_usage": 0.7,
+        "mem_psi": 0.22,
+        "ram_available_bytes": 4294967296,
+        "battery_percent": 18.0,
+        "battery_plugged": false
+      },
+      "expected_reasons": [
+        "low_battery_unplugged",
+        "low_ram",
+        "mem_psi"
+      ]
+    },
+    {
+      "sample": {
+        "cpu_usage": 0.6,
+        "mem_psi": 0.12,
+        "ram_available_bytes": 5368709120,
+        "battery_percent": 25.0,
+        "battery_plugged": false
+      },
+      "expected_reasons": [
+        "low_battery_unplugged",
+        "low_ram",
+        "mem_psi"
+      ]
+    },
+    {
+      "sample": {
+        "cpu_usage": 0.6,
+        "mem_psi": 0.12,
+        "ram_available_bytes": 5368709120,
+        "battery_percent": 25.0,
+        "battery_plugged": true
+      },
+      "expected_reasons": [
+        "low_ram",
+        "mem_psi"
+      ]
+    },
+    {
+      "sample": {
+        "cpu_usage": 0.6,
+        "mem_psi": 0.08,
+        "ram_available_bytes": 6442450944,
+        "battery_percent": 35.0,
+        "battery_plugged": false
+      },
+      "expected_reasons": []
+    }
+  ],
+  "reconnect_backoff": {
+    "config": {
+      "base_delay_ms": 1000,
+      "max_delay_ms": 60000,
+      "multiplier": 2
+    },
+    "cases": [
+      {
+        "node_id": "linux-pc",
+        "attempt": 0,
+        "raw_backoff_ms": 1000,
+        "min_delay_ms": 500,
+        "max_delay_ms": 1000,
+        "jitter_hash_u64": 1030493296780097450,
+        "delay_ms": 985
+      },
+      {
+        "node_id": "linux-pc",
+        "attempt": 1,
+        "raw_backoff_ms": 2000,
+        "min_delay_ms": 1000,
+        "max_delay_ms": 2000,
+        "jitter_hash_u64": 6760425521012862374,
+        "delay_ms": 1676
+      },
+      {
+        "node_id": "linux-pc",
+        "attempt": 2,
+        "raw_backoff_ms": 4000,
+        "min_delay_ms": 2000,
+        "max_delay_ms": 4000,
+        "jitter_hash_u64": 8700304566268989609,
+        "delay_ms": 2108
+      },
+      {
+        "node_id": "linux-pc",
+        "attempt": 3,
+        "raw_backoff_ms": 8000,
+        "min_delay_ms": 4000,
+        "max_delay_ms": 8000,
+        "jitter_hash_u64": 6083942734802276436,
+        "delay_ms": 6947
+      },
+      {
+        "node_id": "linux-pc",
+        "attempt": 10,
+        "raw_backoff_ms": 60000,
+        "min_delay_ms": 30000,
+        "max_delay_ms": 60000,
+        "jitter_hash_u64": 1863703724016200754,
+        "delay_ms": 56440
+      },
+      {
+        "node_id": "linux-pc",
+        "attempt": 64,
+        "raw_backoff_ms": 60000,
+        "min_delay_ms": 30000,
+        "max_delay_ms": 60000,
+        "jitter_hash_u64": 1179907181442840559,
+        "delay_ms": 43412
+      },
+      {
+        "node_id": "linux-pc",
+        "attempt": 4294967295,
+        "raw_backoff_ms": 60000,
+        "min_delay_ms": 30000,
+        "max_delay_ms": 60000,
+        "jitter_hash_u64": 14120562603930528711,
+        "delay_ms": 48732
+      },
+      {
+        "node_id": "macbook-m4",
+        "attempt": 0,
+        "raw_backoff_ms": 1000,
+        "min_delay_ms": 500,
+        "max_delay_ms": 1000,
+        "jitter_hash_u64": 16205845368393832555,
+        "delay_ms": 993
+      },
+      {
+        "node_id": "macbook-m4",
+        "attempt": 1,
+        "raw_backoff_ms": 2000,
+        "min_delay_ms": 1000,
+        "max_delay_ms": 2000,
+        "jitter_hash_u64": 9520126679121984621,
+        "delay_ms": 1696
+      },
+      {
+        "node_id": "macbook-m4",
+        "attempt": 2,
+        "raw_backoff_ms": 4000,
+        "min_delay_ms": 2000,
+        "max_delay_ms": 4000,
+        "jitter_hash_u64": 13628746355905901276,
+        "delay_ms": 3379
+      },
+      {
+        "node_id": "macbook-m4",
+        "attempt": 3,
+        "raw_backoff_ms": 8000,
+        "min_delay_ms": 4000,
+        "max_delay_ms": 8000,
+        "jitter_hash_u64": 1646111427804935483,
+        "delay_ms": 6425
+      },
+      {
+        "node_id": "macbook-m4",
+        "attempt": 10,
+        "raw_backoff_ms": 60000,
+        "min_delay_ms": 30000,
+        "max_delay_ms": 60000,
+        "jitter_hash_u64": 3634605485489728133,
+        "delay_ms": 31071
+      },
+      {
+        "node_id": "macbook-m4",
+        "attempt": 64,
+        "raw_backoff_ms": 60000,
+        "min_delay_ms": 30000,
+        "max_delay_ms": 60000,
+        "jitter_hash_u64": 9274274108240671940,
+        "delay_ms": 32780
+      },
+      {
+        "node_id": "macbook-m4",
+        "attempt": 4294967295,
+        "raw_backoff_ms": 60000,
+        "min_delay_ms": 30000,
+        "max_delay_ms": 60000,
+        "jitter_hash_u64": 2869314085829438820,
+        "delay_ms": 48334
+      },
+      {
+        "node_id": "workstation-5090",
+        "attempt": 0,
+        "raw_backoff_ms": 1000,
+        "min_delay_ms": 500,
+        "max_delay_ms": 1000,
+        "jitter_hash_u64": 11010898822960601773,
+        "delay_ms": 564
+      },
+      {
+        "node_id": "workstation-5090",
+        "attempt": 1,
+        "raw_backoff_ms": 2000,
+        "min_delay_ms": 1000,
+        "max_delay_ms": 2000,
+        "jitter_hash_u64": 13776238455298029446,
+        "delay_ms": 1736
+      },
+      {
+        "node_id": "workstation-5090",
+        "attempt": 2,
+        "raw_backoff_ms": 4000,
+        "min_delay_ms": 2000,
+        "max_delay_ms": 4000,
+        "jitter_hash_u64": 1827653890612959049,
+        "delay_ms": 2658
+      },
+      {
+        "node_id": "workstation-5090",
+        "attempt": 3,
+        "raw_backoff_ms": 8000,
+        "min_delay_ms": 4000,
+        "max_delay_ms": 8000,
+        "jitter_hash_u64": 5917185277087137006,
+        "delay_ms": 4128
+      },
+      {
+        "node_id": "workstation-5090",
+        "attempt": 10,
+        "raw_backoff_ms": 60000,
+        "min_delay_ms": 30000,
+        "max_delay_ms": 60000,
+        "jitter_hash_u64": 3789268893899835225,
+        "delay_ms": 33663
+      },
+      {
+        "node_id": "workstation-5090",
+        "attempt": 64,
+        "raw_backoff_ms": 60000,
+        "min_delay_ms": 30000,
+        "max_delay_ms": 60000,
+        "jitter_hash_u64": 1832797933204418266,
+        "delay_ms": 42388
+      },
+      {
+        "node_id": "workstation-5090",
+        "attempt": 4294967295,
+        "raw_backoff_ms": 60000,
+        "min_delay_ms": 30000,
+        "max_delay_ms": 60000,
+        "jitter_hash_u64": 4467385192832488286,
+        "delay_ms": 53076
+      }
+    ]
+  }
+}

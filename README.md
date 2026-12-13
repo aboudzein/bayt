@@ -19,6 +19,7 @@ Read the illustrated explainer on the companion site: **[bayt.craftnotes.dev](ht
 | [`bayt-rebac`](crates/bayt-rebac) | **Live** | Relationship-based access control (Zanzibar): typed relation tuples, userset rewrite algebra, cycle-safe proof witnesses, Zookie New-Enemy protection, `expand`/`list_objects`, and attenuated expiring share links | [bayt.craftnotes.dev/rebac/](https://bayt.craftnotes.dev/rebac/) |
 | [`bayt-durable`](crates/bayt-durable) | **Live** | Durable execution: time-bounded leases, monotonic fencing tokens, hash-chained checkpoints, idempotent outbox ledger, deterministic backoff retries, and level-triggered reconciliation | [bayt.craftnotes.dev/durable/](https://bayt.craftnotes.dev/durable/) |
 | [`bayt-vault`](crates/bayt-vault) | **Live** | Cryptographic secret vault & non-exportable broker: `XChaCha20-Poly1305` envelopes with AAD slot/epoch binding, two-factor `Argon2id` + recovery-key KDF, `X25519` device wrapping, rollback-protected sync, host-allowlisted outbound brokering, and OS posture audits | [bayt.craftnotes.dev/vault/](https://bayt.craftnotes.dev/vault/) |
+| [`bayt-fleet`](crates/bayt-fleet) | **Live** | Cluster liveness & admission control: Hayashibara Phi Accrual failure detector (`erfc` / `erfcx`), EWMA + Schmitt-trigger hysteresis over OS pressure, 7-state node lifecycle FSM with `NodeOffline` lease handoff, capability-aware placement, and SHA-256 reconnect backoff | [bayt.craftnotes.dev/fleet/](https://bayt.craftnotes.dev/fleet/) |
 | `bayt-sealed` | Planned | End-to-end encrypted sessions and pairing (Noise and CPace) over the identities above | — |
 | `bayt-relay` | Planned | Reaching a machine behind NAT through a relay that can't read what it carries | — |
 | `bayt-acp` | Planned | Harness primitives for driving coding agents over the Agent Client Protocol | — |
@@ -57,6 +58,9 @@ cargo run -p bayt-vault --example walkthrough
 
 # Trace Zanzibar ReBAC checks, proof witnesses, Zookie New-Enemy defense, and share links
 cargo run -p bayt-rebac --example walkthrough
+
+# Trace Phi Accrual LAN vs Wi-Fi detection, EWMA + hysteresis, battery drain, GPU placement, NodeOffline handoff, and reconnect backoff
+cargo run -p bayt-fleet --example walkthrough
 
 # Read the API documentation
 cargo doc --workspace --all-features --no-deps --open

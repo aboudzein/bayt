@@ -64,6 +64,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "bayt-fleet"
+version = "0.1.0"
+dependencies = [
+ "data-encoding",
+ "proptest",
+ "serde",
+ "serde_json",
+ "sha2",
+ "subtle",
+ "thiserror",
+]
+
+[[package]]
 name = "bayt-identity"
 version = "0.1.0"
 dependencies = [
