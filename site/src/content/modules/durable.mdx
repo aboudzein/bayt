@@ -1,0 +1,805 @@
+---
+title: "Work that survives the crash: leases, fences and level-triggered recovery"
+crateName: "bayt-durable"
+description: "How long-running work survives crashes, restarts and paused workers with no I/O of its own: expiring leases, fencing tokens against zombie writers, one-way terminal states, hash-chained checkpoints, an idempotent outbox, and level-triggered recovery."
+date: 2026-12-13
+status: "live"
+repoPath: "crates/bayt-durable"
+lang: "en"
+---
+
+import Term from '../../components/Term.astro';
+
+An agent is halfway through a long task. Its worker process has parsed the manifest and saved its progress. Then the process freezes: a long garbage-collection pause, a laptop lid closed, a network cable pulled. Nobody hears from it, so after a while the supervisor hands the task to a second worker, which finishes the job and announces it.
+
+Then the first worker wakes up. It has no idea that half a minute has passed. It still believes it owns the task, and it sends its own result. Which result wins? And the "task done" message: was it sent once, twice, or not at all, given that the server restarted in the middle?
+
+`bayt-durable` is a small Rust crate that answers these questions with no I/O of its own. Every unit of work is a value, a `WorkItem`, and every change to it is checked by a pure function that takes the time as an argument. Hover over a dotted word, or tap it, for a short explanation.
+
+## A real case first
+
+<div class="example-box">
+
+**Input.** One task, `task:5595`, allowed 4 attempts. Leases last 30 seconds (`LeaseConfig::new(30, 300)`). The reconciliation policy retries with a base delay of 10 seconds, doubling, capped at 120, and retries an unacknowledged message every 20 seconds. Time starts at $T_0 = 1\,800\,000\,000$.
+
+```rust title="The setup, from the walkthrough"
+let lease_cfg = LeaseConfig::new(30, 300)?;
+let policy = ReconcilePolicy {
+    claim_sla_secs: 300,
+    suspend_sla_secs: 3_600,
+    outbox_retry_secs: 20,
+    max_outbox_attempts: 4,
+    retry_policy: RetryPolicy::new(5, 10, 120, 2)?,
+};
+snap.insert_work(WorkItem::new(work_id.clone(), 4, T0, true)?)?;
+```
+
+**What happens.** Worker A takes a lease, writes one checkpoint, and goes silent:
+
+```text title="Steps 1 and 2: claim, checkpoint, crash, reclaim"
++0   worker-a acquires lease-a     fence=1, expires_at=1800000030
++5   checkpoint 1 "parsed manifest" digest 1e6b7bd5d608fb93…
+     (worker-a stops responding)
++35  reconcile: ReclaimExpiredLease { expired_fence: FenceToken(1),
+                next_state: Pending { ready_at: 1800000044 } }   backoff = 9 s
+```
+
+Nobody told the crate that worker A crashed. At $T_0 + 35$ the reconciler looked at the stored state, saw a lease whose end time had passed, and put the task back in the queue with a 9-second wait. Worker B takes it at $T_0 + 44$ and gets fence 2. One second later the zombie, worker A, wakes up and tries three writes with its old fence 1:
+
+```text title="Step 3: the zombie is fenced out"
+zombie checkpoint -> Err(StaleFence { presented: FenceToken(1), current: FenceToken(2) })
+zombie complete   -> Err(StaleFence { presented: FenceToken(1), current: FenceToken(2) })
+zombie outbox     -> Err(Lease(StaleFence { presented: FenceToken(1), current: FenceToken(2) }))
+```
+
+Worker B writes checkpoint 2, linked to checkpoint 1 by its digest, queues a "done" message under the <Term id="idempotency-key">idempotency key</Term> `wake:task:5595:done`, queues it again (a retry, under a different entry ID), and completes:
+
+```text title="Step 4: the new holder finishes"
++48  checkpoint 2 prev=1e6b7bd5… digest=40be6659bc03aec3…
++49  outbox enqueue  -> created
++50  same key again  -> existing, total_entries=1
++51  complete_work   -> Completed, outcome 47536bf22a95bb61…
+```
+
+Now the server restarts. Everything is saved as JSON and loaded back, and the checkpoint chain is verified. Then the reconciler runs three more times:
+
+```text title="Steps 5 to 7: restart, redeliver, settle"
++54  DeliverOutbox { attempt: 1 }, PruneTerminalFromFocus   active_focus_len=0
+     (the process dies again before the receiver confirms)
++74  DeliverOutbox { attempt: 2 }
++76  mark_acked
++79  is_empty=true, has_mutations=false, chain_len=2
+```
+
+**Output.** One result, from the worker that held the current lease. A progress log of two entries, each bound to the one before. A message that survived two crashes and was confirmed, and a reconciler that, once the confirmation arrives, has nothing left to do.
+
+</div>
+
+Here is what the crate answers when things go wrong in other ways:
+
+| Someone tries to… | The crate answers | Why |
+| --- | --- | --- |
+| claim the task while worker A's lease is still running | `Err(AlreadyLeased { .. })` | one active lease per task |
+| claim it the moment the lease runs out, before reconciliation | `Err(Expired { .. })` | an expired lease is reclaimed by `reconcile`, nobody else |
+| write with fence 1 after fence 2 was issued | `Err(StaleFence { presented: FenceToken(1), current: FenceToken(2) })` | fences only move forward |
+| reopen a completed task | `Err(TerminalState { .. })` | terminal states have no way out |
+| queue the same key with a different payload | `Err(IdempotencyConflict { .. })` | one key, one message |
+| edit an old checkpoint's summary | `Err(BrokenChain { seq: 2, .. })` when the log is loaded | each checkpoint commits to the previous digest |
+
+<details>
+<summary>All 131 bytes of checkpoint 1, field by field</summary>
+
+A checkpoint's digest is <Term id="sha-256">SHA-256</Term> over a <Term id="canonical-encoding">canonical encoding</Term>. Variable-length fields are preceded by their length as 8 big-endian bytes; numbers are 8 big-endian bytes; the link to the previous checkpoint starts with a presence byte.
+
+| Bytes | Field | Contents |
+| --- | --- | --- |
+| 0 to 33 | domain tag | length 26, `bayt-durable-checkpoint-v1` |
+| 34 to 50 | work ID | length 9, `task:5595` |
+| 51 to 58 | sequence number | 1 |
+| 59 to 66 | fence | 1 |
+| 67 to 74 | recorded at | `000000006b49d205`, which is 1800000005 |
+| 75 to 106 | payload digest | `4ac7b76460cd8761…502a79ec`, the tagged digest of `task:5595:step-1` |
+| 107 | previous digest | `00`: none, this is the first checkpoint |
+| 108 to 130 | summary | length 15, `parsed manifest` |
+
+SHA-256 of these 131 bytes is `1e6b7bd5d608fb9358454eedb07e166e3cdcd2c6bc1df87abc4aa55cb3b6e96d`. Checkpoint 2 is 180 bytes: its previous-digest field is `01` followed by those 32 bytes, and its summary, `verified artifact after failover`, is 32 bytes long. To print every value in this case yourself:
+
+```sh
+cargo run -p bayt-durable --example walkthrough
+```
+
+</details>
+
+The same story as a sequence of messages:
+
+<div class="diagram">
+
+```mermaid
+sequenceDiagram
+    participant A as worker-a
+    participant S as Stored state
+    participant R as reconcile
+    participant B as worker-b
+    A->>S: acquire_lease at +0, fence 1
+    A->>S: checkpoint 1 at +5
+    Note over A: paused, lease runs out at +30
+    R->>S: +35 lease expired, back to Pending, wait 9 s
+    B->>S: acquire_lease at +44, fence 2
+    A->>S: +45 complete with fence 1
+    S-->>A: StaleFence, presented 1, current 2
+    B->>S: checkpoint 2, outbox wake, complete
+    R->>S: +54 deliver wake, prune focus
+```
+
+</div>
+
+## The crate in one picture
+
+The crate never runs a worker, opens a file, reads a clock or sends a message. Your program does all of that and hands the crate values:
+
+<div class="diagram">
+
+```mermaid
+flowchart TB
+    clock["Your program: now, in seconds"]
+    store["Your program: the stored snapshot"]
+    workers["Workers: acquire, renew, checkpoint, complete"]
+    core["bayt-durable: pure checks and plans"]
+    plan["ReconcilePlan: a list of actions"]
+    host["Your program: save atomically, send messages"]
+    clock --> core
+    store --> core
+    workers --> core
+    core --> plan
+    plan --> host
+    host --> store
+```
+
+</div>
+
+That makes the core <Term id="sans-io-crypto">sans-I/O</Term>, like the rest of Bayt. Every function that depends on time takes `now: u64`. There is no random number generator and no global state, so the same inputs always give the same answer, on any machine, in any test, after any restart.
+
+There are two kinds of caller. **Workers** change one `WorkItem` through fenced functions: `acquire_lease`, `renew_lease`, `release_lease`, `complete_work`, `suspend_work`, `fail_work`, `cancel_work`, `CheckpointLog::append` and `OutboxLedger::enqueue_fenced`. **The reconciler** reads the whole `DurableSnapshot` with `reconcile` and returns a plan, which `apply_plan` carries out. The rest of this page takes the ideas one at a time.
+
+## 1. A lock that runs out
+
+The simplest way to say "worker A owns this task" is a lock. But a lock held by a process that has died is held forever, and the task is stuck until a person notices.
+
+Gray and Cheriton (1989) proposed a better deal for file caches: a <Term id="time-bounded-lease">lease</Term>, a lock with an end time. The holder may act until the lease expires, and can renew it while it is alive. If the holder dies, nobody needs to detect the death. Time passes, the lease ends, and the resource is free again.
+
+In `bayt-durable` a `Lease` is active on a half-open interval:
+
+$$
+\text{active}(\ell, t) \iff \ell.\text{acquired\_at} \le t < \ell.\text{expires\_at}, \qquad \ell.\text{expires\_at} = t_{\text{acquire}} + \text{ttl}.
+$$
+
+The end point is excluded. At exactly `expires_at` the lease is already expired, so there is never a moment when two leases are both active. In the walkthrough, `lease-a` is acquired at 1800000000 with a TTL of 30 seconds, so it is active up to 1800000029 and expired from 1800000030 on.
+
+`LeaseConfig` keeps the TTL between 1 and a ceiling: the walkthrough uses `LeaseConfig::new(30, 300)`, and the defaults are `DEFAULT_LEASE_TTL_SECS = 60` and `DEFAULT_MAX_LEASE_TTL_SECS = 3600`. `renew_lease` moves `heartbeat_at` to `now` and `expires_at` to `now + ttl`, keeping the same lease ID and the same fence.
+
+### Who may claim
+
+`acquire_lease` succeeds only from `Pending`, and only once its time has come:
+
+<div class="diagram">
+
+```mermaid
+flowchart TB
+    s{"current state"}
+    s -->|"Leased, still active"| e1["AlreadyLeased"]
+    s -->|"Leased, expired"| e2["Expired: wait for reconcile"]
+    s -->|"terminal"| e3["TerminalState"]
+    s -->|"Suspended or retryable Failed"| e4["InvalidTransition"]
+    s -->|"Pending"| r{"now at least ready_at?"}
+    r -->|"no"| e5["NotReady"]
+    r -->|"yes"| a{"attempts below max_attempts?"}
+    a -->|"no"| e6["AttemptsExhausted"]
+    a -->|"yes"| ok["Leased: attempts + 1, fence + 1"]
+```
+
+</div>
+
+Note the second arrow. An expired lease is *not* free for the taking. Only `reconcile` moves it back to `Pending`, and when it does it also sets a wait, counts the attempt and, if attempts are used up, ends the task. That keeps every reclaim in one place, with one set of rules.
+
+<details>
+<summary>Worked example: worker B tries to claim too early</summary>
+
+`lease-a` runs from 1800000000 to 1800000030. Worker B asks at 1800000020: the item is `Leased` and the lease is active, so the answer is `AlreadyLeased { holder: worker-a, expires_at: 1800000030 }`. It asks again at 1800000031: the lease has expired, but the item is still `Leased`, so the answer is `Expired`. It has to wait for the reconciler, which at 1800000035 sets `Pending { ready_at: 1800000044 }`. A request at 1800000040 gets `NotReady`, and one at 1800000044 succeeds with fence 2.
+
+<details>
+<summary>Try it: the property test `law_2_single_active_lease_exclusivity_per_work_id` makes a lease, then tries to acquire again at a random moment before it ends, once as the same holder and once as another. What does it expect?</summary>
+
+`AlreadyLeased` both times, and `current_fence` unchanged. Even the holder itself can't take a second lease on top of its own; it has to renew the one it has.
+
+</details>
+
+</details>
+
+## 2. Shutting out the zombie
+
+A lease solves the dead worker. It does not solve the *slow* one. Worker A checked its lease at $T_0 + 29$, found it valid, started writing, and then paused for 16 seconds. By the time its write arrives, the lease has expired and worker B owns the task. The write was legal when A decided to make it and illegal when it landed.
+
+No amount of checking on A's side fixes this, because A can be paused between any check and any write. Kleppmann (2016) put it plainly in his analysis of distributed locks: the resource being written must do the checking. The tool is a <Term id="fencing-token">fencing token</Term>, a number that grows each time the lock changes hands, an idea that goes back to the lease-based designs Lampson (1996) describes. Every write carries the token it was issued with, and the resource refuses any token older than the newest it has seen. A writer stopped this way is called a <Term id="zombie-writer">zombie writer</Term>.
+
+Each `WorkItem` keeps `current_fence`. It starts at `FenceToken::ZERO`, meaning never leased, and `acquire_lease` sets it to the next value:
+
+$$
+f_k = f_{k-1} + 1, \qquad f_0 = 0, \qquad \text{so } 1 = f_1 < f_2 < \cdots < f_k.
+$$
+
+`FenceToken::next` uses checked addition and returns `FenceError::Overflow` rather than wrap around at $2^{64} - 1$.
+
+### The order of the checks
+
+Every fenced function goes through the same check, `verify_active_holder`, and the order of its steps matters:
+
+<div class="diagram">
+
+```mermaid
+flowchart TB
+    p{"presented fence below current_fence?"}
+    p -->|"yes"| st1["StaleFence"]
+    p --> v{"item valid, not terminal?"}
+    v -->|"terminal"| term["TerminalState"]
+    v --> z{"both fences zero?"}
+    z -->|"yes"| zero["ZeroToken"]
+    z --> eq{"presented equals current?"}
+    eq -->|"no"| st2["StaleFence"]
+    eq --> l{"state is Leased?"}
+    l -->|"no"| nl["NotLeased"]
+    l --> c{"now before heartbeat_at?"}
+    c -->|"yes"| cr["ClockRegression"]
+    c --> x{"now at least expires_at?"}
+    x -->|"yes"| ex["Expired"]
+    x --> h{"same holder?"}
+    h -->|"no"| hm["HolderMismatch"]
+    h -->|"yes"| ok["proceed"]
+```
+
+</div>
+
+The stale-fence check comes *first*, before the terminal check. So in the walkthrough, even after worker B has completed the task, a late write from worker A gets `StaleFence { presented: 1, current: 2 }`, not a confusing "task already completed". The answer names the real problem: you are not the current owner.
+
+**Claim.** At any time $t$, at most one fence can pass `verify_active_holder` for a given task, and every fence from an earlier acquisition is refused by every fenced function.
+
+**Proof sketch.** `acquire_lease` succeeds only from `Pending`, so a new lease never overlaps a live one. Each acquisition sets `current_fence` to a value larger than every value before it. A fence passes only if it equals `current_fence`, and only one lease carries that value: the latest one. Any earlier lease has $f < f_{\text{cur}}$ and is refused at the very first step, whatever state the item is in now. ∎
+
+<details>
+<summary>Worked example: three ways the zombie is refused</summary>
+
+The walkthrough sends three writes from worker A at $T_0 + 45$, all with fence 1, after fence 2 was issued. Each goes to a different module, and each module wraps the same answer in its own error type:
+
+| Write | Function | Error |
+| --- | --- | --- |
+| a checkpoint | `CheckpointLog::append` | `CheckpointError::StaleFence { presented: 1, current: 2 }` |
+| the final result | `complete_work` | `LeaseError::StaleFence { presented: 1, current: 2 }` |
+| a "done" message | `OutboxLedger::enqueue_fenced` | `OutboxError::Lease(StaleFence { presented: 1, current: 2 })` |
+
+Nothing was written: not to the checkpoint log, not to the item's state, not to the outbox.
+
+<details>
+<summary>Try it: a buggy worker presents fence 3 when the current fence is 2. Accepted?</summary>
+
+No. 3 is not below 2, so the first check passes, but the equality check refuses it with `StaleFence { presented: 3, current: 2 }`. A fence from the future is as wrong as one from the past. Only the exact current value is accepted.
+
+</details>
+
+</details>
+
+## 3. One-way doors
+
+Every `WorkItem` is in one of six states: `Pending`, `Leased`, `Suspended`, `Completed`, `Failed` and `Canceled`. `Failed` carries a flag, `terminal`, so the state names the crate reports are `pending`, `leased`, `suspended`, `completed`, `failed_retryable`, `failed_terminal` and `canceled`.
+
+<div class="diagram">
+
+```mermaid
+stateDiagram-v2
+    [*] --> Pending
+    Pending --> Leased: acquire_lease
+    Pending --> Canceled: cancel_unleased_work
+    Leased --> Pending: release or reclaim
+    Leased --> Suspended: suspend_work
+    Leased --> Completed: complete_work
+    Leased --> FailedRetryable: fail_work
+    Leased --> FailedTerminal: fail_work, attempts used up
+    Leased --> Canceled: cancel_work
+    Suspended --> Pending: resume
+    Suspended --> Canceled: cancel_unleased_work
+    FailedRetryable --> Pending: requeue_failed
+    FailedRetryable --> Canceled: cancel_unleased_work
+    Completed --> [*]
+    FailedTerminal --> [*]
+    Canceled --> [*]
+```
+
+</div>
+
+`can_transition(from, to)` allows exactly these arrows. Three states are terminal: `Completed`, `Canceled`, and `Failed` with `terminal: true`. Nothing leaves them.
+
+**Claim (terminal irreversibility).** Once a work item is terminal, no sequence of calls into `bayt-durable` changes its state.
+
+**Proof sketch.** `can_transition` returns `false` whenever `from.is_terminal()`, and `check_transition` turns that into `TransitionError::TerminalState`. Every function that changes a state calls `check_transition` or tests `is_terminal` first: the fenced mutators through `verify_active_holder`, and `acquire_lease`, `cancel_unleased_work`, `resume_work` and `requeue_failed` directly. `reconcile` emits no state change for a terminal item; the only action it can emit for one is removing it from the focus list, which doesn't touch the item. ∎
+
+The property test `law_3_terminal_state_irreversibility` finishes a task in each of the three terminal ways, then tries every target state, a new lease, a cancel, a resume and a requeue, and runs `reconcile` at a random later time. Every attempt is refused, and the item is exactly what it was.
+
+Why so strict? A completed task has an outcome digest that other parts of the system may already have acted on. If a late message could reopen it, the same task could be completed twice with two different outcomes. A terminal state is a promise to everyone who has read it.
+
+<details>
+<summary>Worked example: when does a failure become final?</summary>
+
+`fail_work(item, holder, fence, reason, terminal, now)` takes a `terminal` flag from the worker, but it doesn't trust the worker to count. It computes
+
+$$
+\text{terminal}_{\text{effective}} = \text{terminal} \lor (\text{attempts} \ge \text{max\_attempts}).
+$$
+
+So with `max_attempts = 4`, a worker on its fourth lease that reports a retryable failure still produces `failed_terminal`. A retryable failure can be moved back with `requeue_failed`, which itself refuses with `AttemptsExhausted` if no attempts remain.
+
+<details>
+<summary>Try it: a suspended task is waiting for a human answer, and the owner decides to drop it. Which function, and is a fence needed?</summary>
+
+`cancel_unleased_work(item, reason, now)`, with no fence, because a suspended item has no lease and so no holder. The arrow `Suspended → Canceled` is allowed. A blank reason is refused with `EmptyReason`, and a `now` earlier than the item's `updated_at` with `ClockRegression`.
+
+</details>
+
+</details>
+
+## 4. A progress log that can't be quietly rewritten
+
+A long task records progress so a new worker can resume where the last one stopped. The record has to be trustworthy: a new worker that resumes from a forged or truncated log does the wrong work.
+
+`CheckpointLog` is a <Term id="hash-chained-checkpoint">hash chain</Term>. Each `Checkpoint` includes the digest of the one before it, so changing any entry changes every digest after it. Write $\langle n \rangle_8$ for the 8-byte big-endian encoding of $n$, and $\mathrm{put}(x) = \langle |x| \rangle_8 \,\|\, x$. The digest of checkpoint $k$ is
+
+$$
+\begin{aligned}
+H_k = \mathrm{SHA\text{-}256}\big(\, & \mathrm{put}(T_{\text{cp}}) \,\|\, \mathrm{put}(\text{work\_id}) \,\|\, \langle k \rangle_8 \,\|\, \langle f_k \rangle_8 \,\|\, \langle t_k \rangle_8 \\
+& \|\, d_k \,\|\, P(H_{k-1}) \,\|\, \mathrm{put}(\text{summary}_k) \,\big)
+\end{aligned}
+$$
+
+where $T_{\text{cp}}$ is the <Term id="domain-separation">domain tag</Term> `bayt-durable-checkpoint-v1`, $f_k$ the fence, $t_k$ the time, $d_k$ the 32-byte payload digest, and $P$ is `0x00` for the first checkpoint or `0x01` followed by $H_{k-1}$ after that. The <Term id="length-prefix-framing">length prefixes</Term> make the encoding injective: no two different checkpoints have the same bytes.
+
+The payload digest is itself tagged: `ContentDigest::of_bytes(p)` is SHA-256 of $\mathrm{put}(\texttt{bayt-durable-content-v1}) \,\|\, \mathrm{put}(p)$. Plain SHA-256 of `abc` is `ba7816bf…` but the tagged digest is `603c2f06…`, so a digest computed for one purpose can't be passed off as one for another. `ContentDigest` compares with a <Term id="constant-time-comparison">constant-time comparison</Term>, so how long a mismatch takes to detect says nothing about where the bytes differ.
+
+The golden vectors pin a three-entry chain for `task:5595`:
+
+<div class="diagram">
+
+```mermaid
+flowchart TB
+    c1["seq 1, fence 1, parsed manifest, digest e1c00145"]
+    c2["seq 2, fence 2, verified checksums after failover, digest 72be1b51"]
+    c3["seq 3, fence 2, sealed final artifact, digest ab849ce9"]
+    c1 -->|"prev_digest"| c2
+    c2 -->|"prev_digest"| c3
+```
+
+</div>
+
+| Seq | Fence | Recorded at | Summary | Bytes | Digest |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 1 | 1800000010 | `parsed manifest` | 131 | `e1c001452674f2fa7b8e9f12c909c7e805d9290fd71dcc3c729396bbd0f24384` |
+| 2 | 2 | 1800000080 | `verified checksums after failover` | 181 | `72be1b51238fbbc89e5545c0b0405097d914cf1c44d305c62061781e9175f075` |
+| 3 | 2 | 1800000095 | `sealed final artifact` | 169 | `ab849ce92f60193cb03c8d0a50df3a5ba9be93411c581558f5e596dfe4f2a689` |
+
+### Two checks, at two moments
+
+**On append.** `CheckpointLog::append` runs the full fence check from section 2, so only the current lease holder can add an entry. It also checks that the log's last sequence number equals the item's `last_checkpoint_seq`. The item and the log must agree on how long the log is.
+
+**On load.** `CheckpointLog::verify_chain`, which also runs whenever a log is deserialized, walks the entries and requires:
+
+| Rule | Error if broken |
+| --- | --- |
+| every entry has the log's work ID | `WorkMismatch` |
+| sequence numbers are 1, 2, 3, … with no gaps | `NonMonotonicSeq` |
+| no fence is 0 | `ZeroFence` |
+| fences never go down: $f_k \ge f_{k-1}$ | `StaleFence` |
+| each `prev_digest` is the digest of the entry before | `BrokenChain` |
+| no summary is blank | `EmptySummary` |
+
+Fences may stay the same, as in entries 2 and 3, written by one holder, but they may never go back. A checkpoint with fence 1 after one with fence 2 is exactly what a zombie would leave.
+
+<details>
+<summary>Worked example: what tampering looks like</summary>
+
+Change one character in the summary of entry 1 and save the log. Entry 1's own digest changes. Entry 2 still stores the old digest as its `prev_digest`, so loading the log fails with `BrokenChain { seq: 2, .. }`. To hide the edit, the forger would have to recompute every later digest, and then the head digest no longer matches any copy kept elsewhere.
+
+Delete entry 1 instead. Now the first entry has `seq: 2`, and loading fails with `NonMonotonicSeq { expected: 1, found: 2 }`.
+
+The tagged content digests show the same sensitivity. `task:5595:outcome-v1` and `task:5595:outcome-v2` differ in one byte, and their digests, `47536bf2…` and `1f82fff8…`, differ in 119 of 256 bits.
+
+<details>
+<summary>Try it: someone deletes the *last* entry. Does `verify_chain` notice?</summary>
+
+No. A chain of entries 1 and 2 is a perfectly valid chain. The chain proves that each entry follows the one before; it can't prove that nothing came after. The `WorkItem` catches it: its `last_checkpoint_seq` is still 3, so the next `append` fails with `NonMonotonicSeq`. If you need tail truncation caught on load too, store the head digest somewhere the log's writer can't reach.
+
+</details>
+
+</details>
+
+## 5. Saying it exactly once, as far as you can
+
+When worker B finishes, two things must happen: the task is marked complete in the database, and a message goes out to wake whoever is waiting. These are two separate systems. Whatever order you do them in, a crash between them breaks something:
+
+- **Commit, then send.** A crash after the commit and before the send loses the message. The task is complete and nobody is told.
+- **Send, then commit.** A crash after the send and before the commit leaves the task open. A new worker runs it again and sends a second message.
+
+Helland (2007) argued that systems which can't rely on distributed transactions have to be built from *idempotent* steps: steps that can be repeated without repeating their effect, each named by a unique key. The common way to apply this to messages is the <Term id="transactional-outbox">transactional outbox</Term>. You don't send the message. You write it into an outbox table, in the same transaction as the state change, and a separate process delivers what the outbox holds.
+
+`OutboxLedger` is that outbox, stored inside the same `DurableSnapshot` as the work items, so one transaction saves both. Each `OutboxEntry` has an `IdempotencyKey`, and `enqueue` treats a key as the name of one message:
+
+| The ledger already has… | The new request | Result |
+| --- | --- | --- |
+| nothing under this key | any valid request | `Created`, status `Pending` |
+| this key, same work, destination and payload digest | a retry, even under a new entry ID | `Existing`: the original entry, nothing added |
+| this key, but something differs | a different message under the same name | `IdempotencyConflict` |
+| a different key under the same entry ID | a clash of IDs | `DuplicateId` |
+
+In the walkthrough, worker B enqueues `out-wake-5595` and then retries as `out-wake-5595-dup` with the same key. The second call returns `Existing`, and the ledger still holds 1 entry.
+
+### Delivery
+
+The reconciler drives each entry through four statuses:
+
+<div class="diagram">
+
+```mermaid
+stateDiagram-v2
+    [*] --> Pending: enqueue
+    Pending --> Dispatched: DeliverOutbox, attempt 1
+    Dispatched --> Dispatched: no ack in time, attempt n + 1
+    Dispatched --> Acked: mark_acked
+    Pending --> Acked: mark_acked
+    Dispatched --> DeadLettered: attempts reach max_outbox_attempts
+    Acked --> [*]
+    DeadLettered --> [*]
+```
+
+</div>
+
+When a delivery is dispatched, `next_attempt_at` is set to `now + outbox_retry_secs`. If no acknowledgement has arrived by then, the next reconciliation sends it again. In the walkthrough the first delivery is at $T_0 + 54$, the process dies before the acknowledgement, and at $T_0 + 74$, exactly 20 seconds later, the reconciler emits `DeliverOutbox { attempt: 2 }`. After `max_outbox_attempts` unacknowledged attempts, the entry becomes `DeadLettered` instead.
+
+This is **at-least-once** delivery. If the receiver got the message and the acknowledgement was lost, the message is sent again. That is why it carries its key: the receiver can drop a second message with a key it has already handled. The outbox guarantees that a message is never lost before acknowledgement and never queued twice under one key; the receiver's dedup turns that into one visible effect.
+
+<details>
+<summary>Worked example: why the delivery check needs `at < now`</summary>
+
+A redelivery is emitted when the entry is `Dispatched`, `next_attempt_at <= now`, *and* the last dispatch was strictly before `now`. The last condition matters at the very top of the number range: `mark_dispatched` computes `next_attempt_at` with saturating addition, so a dispatch at `now` $= 2^{64} - 1$ gets `next_attempt_at == now`. Without `at < now`, a second reconciliation at the same moment would dispatch the message again. With it, one moment produces at most one delivery per entry.
+
+<details>
+<summary>Try it: a worker retries the enqueue, but its retry computed the payload digest from `task:5595:outcome-v2`. What happens?</summary>
+
+`IdempotencyConflict`, with the reason "payload_digest mismatch for existing idempotency_key". The original entry is untouched. The property test `law_4_outbox_idempotency_key_deduplication` checks this for random digests, and the same for a changed destination or a changed work ID.
+
+</details>
+
+</details>
+
+## 6. Waiting the right amount, the same way everywhere
+
+When a lease expires, the task goes back in the queue, but not right away. If a hundred tasks failed for the same reason, say a database restarting, and all retried at once, they would hit it together and probably fail again. Brooker (2015) measured the usual fixes on the AWS Architecture Blog: grow the wait exponentially, and add *jitter*, a random part, so the retries spread out.
+
+`RetryPolicy` has `max_attempts`, `base_delay_secs`, `max_delay_secs` and `backoff_multiplier`. For attempt $n$ the ceiling is
+
+$$
+c_n = \min\!\big(b \cdot m^{\,n-1},\; M\big),
+$$
+
+and the delay is drawn from Brooker's *equal jitter* range, which keeps at least half the wait:
+
+$$
+\text{delay}_n \in \big[\lceil c_n / 2 \rceil,\; c_n\big].
+$$
+
+But a <Term id="deterministic-backoff">deterministic backoff</Term> draws nothing at random. `RetryPolicy::delay_secs` computes
+
+$$
+\begin{aligned}
+h &= \text{first 8 bytes, big-endian, of } \mathrm{SHA\text{-}256}\big(\mathrm{put}(\texttt{bayt-durable-retry-jitter-v1}) \,\|\, \mathrm{put}(\text{work\_id}) \,\|\, \langle n \rangle_4\big), \\
+\text{delay}_n &= \lceil c_n / 2 \rceil + \big(h \bmod (c_n - \lceil c_n / 2 \rceil + 1)\big).
+\end{aligned}
+$$
+
+Different tasks get different delays, so they spread out like random jitter. But every replica, every restart and every test computes the same delay for the same task and attempt, with no seed to store. ADR-0001 chose this over a random number generator for exactly that reason.
+
+The golden vectors use $b = 10$, $m = 2$, $M = 120$ and 6 attempts:
+
+| Work ID | Attempt | $c_n$ | Range | $h$ | Delay |
+| --- | --- | --- | --- | --- | --- |
+| `task:5595` | 1 | 10 | 5 to 10 | 12070661899499639176 | 9 |
+| `task:5595` | 2 | 20 | 10 to 20 | 10237247863975391498 | 18 |
+| `task:5595` | 3 | 40 | 20 to 40 | 3348816444559532919 | 20 |
+| `task:5595` | 4 | 80 | 40 to 80 | 1132218689920927251 | 55 |
+| `task:5595` | 5 | 120 | 60 to 120 | 5060193175204039525 | 79 |
+| `task:5596` | 2 | 20 | 10 to 20 | 3199676003720175774 | 13 |
+
+Row 1: the range has 6 values, $h \bmod 6 = 4$, so the delay is $5 + 4 = 9$, the 9 seconds in the walkthrough. Row 5 is capped: $10 \cdot 2^4 = 160$ exceeds 120. And the last row is the same attempt as row 2 on a different task, with a different delay, 13 instead of 18.
+
+### When the retries run out
+
+When `reconcile` finds an expired lease, it compares the item's `attempts` with the smaller of two limits, the item's own `max_attempts` and the policy's:
+
+$$
+n_{\max} = \min(\text{item.max\_attempts},\; \text{policy.retry\_policy.max\_attempts}).
+$$
+
+In the walkthrough that is $\min(4, 5) = 4$. Suppose every worker crashes, again and again, a new worker claims the task the moment each wait ends, and the reconciler runs 5 seconds after each lease expires. The timeline follows from the delays above:
+
+<div class="diagram">
+
+```mermaid
+flowchart TB
+    a1["+0 lease, fence 1, expires +30"]
+    r1["+35 reclaim, wait 9 s"]
+    a2["+44 lease, fence 2, expires +74"]
+    r2["+79 reclaim, wait 18 s"]
+    a3["+97 lease, fence 3, expires +127"]
+    r3["+132 reclaim, wait 20 s"]
+    a4["+152 lease, fence 4, expires +182"]
+    r4["+187 attempts 4 of 4: Failed, terminal"]
+    dlq["dead-letter alert dlq-3b03b4dc..."]
+    a1 --> r1 --> a2 --> r2 --> a3 --> r3 --> a4 --> r4 --> dlq
+```
+
+</div>
+
+At the fourth expiry the plan doesn't requeue. It moves the task to `Failed { terminal: true }` with the reason `lease expired after 4 attempt(s) at fence 4`, and enqueues a <Term id="dead-letter-queue">dead-letter</Term> alert to the destination `dead_letter`. The alert's ID and key are derived from the task and the expired fence, `dlq-` and `dlq-key-` followed by the first 32 hex digits of a tagged SHA-256 (tag `bayt-durable-dlq-id-v1`). For this case both end in `3b03b4dc88d2f21f519f7682f4993e22`. Because they are derived, not random, a second reconciliation can't create a second alert: the same ID already exists.
+
+The property test `law_6_bounded_retry_termination_and_dead_lettering` checks this end to end for random limits: exactly $n_{\max}$ acquisitions, then terminal `Failed`, then the focus entry removed, then one alert, which itself ends up `DeadLettered` if nobody acknowledges it.
+
+<details>
+<summary>Worked example: why attempt 3 waits only 20 seconds</summary>
+
+For attempt 3 the ceiling is $10 \cdot 2^2 = 40$, so the range is 20 to 40, which has 21 values. $h = 3348816444559532919$ and $h \bmod 21 = 0$, so the delay is the floor, 20 seconds. It looks odd next to 18 seconds for attempt 2, but it is what equal jitter promises: at least half the ceiling, never more than all of it.
+
+<details>
+<summary>Try it: the policy is `RetryPolicy::new(5, 5, 5, 2)`, as in the README. What can the delay be?</summary>
+
+Not always 5 seconds. The multiplier can't grow the ceiling past `max_delay_secs = 5`, so $c_n = 5$ and the range is $\lceil 5/2 \rceil = 3$ to 5. That is three values, and $h$ picks one of 3, 4 or 5. With `base_delay_secs = 5` and `max_delay_secs = 5` the README's reclaim at 1035 therefore lands between 1038 and 1040, which is the range the crate's own doctest asserts.
+
+</details>
+
+</details>
+
+## 7. Looking, not remembering
+
+The last piece is the one that runs after a crash. A supervisor that keeps "worker A is running" in memory loses that knowledge when it restarts. Ad-hoc fixes tend to make it worse. A common one: on the first tick after boot, mark every existing stall as "already reported", to avoid a flood of alerts. But a stall that started while the server was down is then never reported at all.
+
+Control engineering and Kubernetes call the alternative *level-triggered*. An edge-triggered system reacts to events: "the lease just expired". If it misses the event, because it was down at the time, the event is gone. A level-triggered system reacts to state: "this lease *is* expired". Each time it looks, it sees the condition again, for as long as the condition holds. Burns and colleagues (2016) describe the Kubernetes controllers built on this idea: compare desired state with observed state, and act on the difference.
+
+<div class="diagram">
+
+```mermaid
+flowchart TB
+    subgraph edge["Edge-triggered"]
+        e1["event: lease expired"] --> e2["handler runs"]
+        e3["server down at that moment"] --> e4["event lost, task stuck"]
+    end
+    subgraph level["Level-triggered"]
+        l1["read the stored snapshot"] --> l2["lease is expired now"]
+        l2 --> l3["reclaim, every time it looks"]
+    end
+```
+
+</div>
+
+`reconcile(snapshot, policy, now)` is level-triggered. It reads nothing but its three arguments, keeps no flag such as "seen at boot", and so behaves the same after a restart as on any other tick. That is <Term id="level-triggered-reconciliation">level-triggered reconciliation</Term>.
+
+### One pass, in a fixed order
+
+<div class="diagram">
+
+```mermaid
+flowchart TB
+    start["reconcile: snapshot, policy, now"]
+    items["each work item, in WorkId order"]
+    outbox["each outbox entry, in OutboxId order"]
+    dlq["new dead-letter alerts: deliver, attempt 1"]
+    focus["focus list: prune terminal work"]
+    plan["ReconcilePlan"]
+    apply["apply_plan: check, then change"]
+    start --> items --> outbox --> dlq --> focus --> plan --> apply
+```
+
+</div>
+
+For each item and entry, the rules are:
+
+| Condition at `now` | Action |
+| --- | --- |
+| `Leased` and `now >= expires_at`, attempts left | `ReclaimExpiredLease` to `Pending { ready_at: now + delay }` |
+| `Leased` and expired, no attempts left | `ReclaimExpiredLease` to terminal `Failed`, plus a dead-letter alert |
+| `Suspended` with `resume_after <= now` | `ResumeDue`, back to `Pending { ready_at: now }` |
+| outbox `Pending`, `next_attempt_at <= now` | `DeliverOutbox { attempt: 1 }` |
+| outbox `Dispatched`, due, and `at < now` | `DeliverOutbox { attempt: n + 1 }`, or `DeadLetterOutbox` at the limit |
+| ready but unclaimed for `claim_sla_secs` or more | `SurfaceStall { kind: UnclaimedPastSla }` |
+| suspended for `suspend_sla_secs` or more | `SurfaceStall { kind: SuspendedPastSla }` |
+| pending, suspended or retryable work with `has_handler == false` | `SurfaceStall { kind: MissingHandler }` |
+| in `active_focus` and terminal, or becoming terminal in this pass | `PruneTerminalFromFocus` |
+
+`SurfaceStall` is an *observation*, not a change: `is_mutation()` is false for it, and the plan reports it every time the condition holds. If a pending task has been ready since 1800000000 and nobody has claimed it, a reconciliation at 1800000400, with `claim_sla_secs = 300`, reports `UnclaimedPastSla` with `stalled_since: 1800000000`, whether the server has been up all along or started a second ago.
+
+`apply_plan` re-checks each action against the snapshot before changing anything: the lease is still the expired one with the same fence, the outbox attempt number is the expected one, the item is really terminal. A plan applied twice, or applied to a snapshot that changed meanwhile, fails with `InvalidPlan` or `StaleFence` instead of doing the work twice.
+
+### The idempotence law
+
+**Claim.** Let $S' = \mathrm{apply}(S, \mathrm{reconcile}(S, P, t), t)$. Then $\mathrm{reconcile}(S', P, t)$ contains no mutations.
+
+**Proof sketch.** Each mutation removes its own trigger at time $t$, and none creates a trigger for another:
+
+- a reclaimed lease becomes `Pending` with `ready_at` $= t + \text{delay}$, where the delay is at least 1, or terminal `Failed`; neither is an expired lease;
+- a resumed item becomes `Pending`, not `Suspended`;
+- a dispatched entry now has `at` $= t$, and redelivery needs `at` $< t$;
+- a dead-letter alert created in this pass is dispatched in the same pass, and a dead-lettered entry is terminal;
+- a pruned work ID is no longer in `active_focus`.
+
+So the second pass may report stalls again, which is the point, but has nothing left to change. ∎
+
+This is the same <Term id="idempotent-reconciliation">idempotent reconciliation</Term> that `bayt-install` uses for machines, applied to work. The walkthrough ends on it: after the acknowledgement, the plan at $T_0 + 79$ is empty, `has_mutations=false`. The property test `law_5_level_triggered_reconciliation_idempotence` checks it for up to 7 random work items in every state, up to 5 outbox entries in every status, random focus lists and random policies.
+
+<details>
+<summary>Worked example: the restart, step by step</summary>
+
+The walkthrough serializes the snapshot and the checkpoint log to JSON, as a host would save them, and reads them back as a new process would. Loading the outbox rebuilds and re-checks its key index, loading the log re-verifies the chain, and `reconcile` validates every `WorkItem` before it plans anything. Then, at $T_0 + 54$:
+
+```text
+actions=[DeliverOutbox { outbox_id: OutboxId("out-wake-5595"), attempt: 1 },
+         PruneTerminalFromFocus { work_id: WorkId("task:5595") }]
+deliveries=1, pruned_focus=1, active_focus_len=0
+```
+
+The task was completed before the restart, but it was still in the focus list, and the wake was still waiting in the outbox. Nothing in memory said "send this" or "remove that". The reconciler found both by looking.
+
+<details>
+<summary>Try it: the property test `law_7_crash_restart_liveness_from_snapshot_alone` saves a snapshot with an expired lease, an unclaimed task ready since 100 and a pending wake, then restarts at `100 + claim_sla_secs + 50`. What must the first plan contain?</summary>
+
+Three things: a `ReclaimExpiredLease` for the expired task, a `DeliverOutbox { attempt: 1 }` for the wake, and `SurfaceStall { kind: UnclaimedPastSla, stalled_since: 100 }` for the unclaimed task. After applying the plan, the wake is `Dispatched` with 1 attempt. No stall is swallowed because the process happened to be new.
+
+</details>
+
+</details>
+
+## Testing the laws, not just the examples
+
+The crate has 13 unit tests, 3 golden-vector tests, and 7 distributed-systems laws written as <Term id="property-based-testing">property-based tests</Term> with `proptest`. Each law runs on proptest's default of 256 random cases per run, and a failing case is shrunk to a minimal one:
+
+| Law (in `tests/properties.rs`) | What it says |
+| --- | --- |
+| `law_1_strict_fence_monotonicity_and_zombie_writer_rejection` | each new lease gets exactly the previous fence + 1; every earlier holder is refused with `StaleFence` by all 8 fenced writes; the checkpoint chain still verifies |
+| `law_2_single_active_lease_exclusivity_per_work_id` | while a lease is active, neither its holder nor anyone else can acquire another; the fence doesn't move |
+| `law_3_terminal_state_irreversibility` | after completing, canceling or terminally failing, every transition, acquire, cancel, resume and requeue is refused, and `reconcile` changes nothing |
+| `law_4_outbox_idempotency_key_deduplication` | 1 to 5 retries under one key leave 1 entry; a different destination, payload or work ID is a conflict |
+| `law_5_level_triggered_reconciliation_idempotence` | reconcile, apply, reconcile again: no mutations, over random snapshots and policies |
+| `law_6_bounded_retry_termination_and_dead_lettering` | a task whose workers always crash is leased exactly $\min(\text{item}, \text{policy})$ times, then fails terminally with one dead-letter alert |
+| `law_7_crash_restart_liveness_from_snapshot_alone` | after a JSON round trip, the first plan reclaims, redelivers and reports the stall |
+
+The golden vectors in `tests/vectors/golden.json` were computed independently of the Rust code, so the encodings can't drift silently. They pin four tagged content digests, the three-entry checkpoint chain with its exact bytes, and six backoff cases. Every digest and delay on this page also matches an independent Python reconstruction.
+
+## Where it stops holding
+
+Every guarantee above rests on an assumption. This is what breaks each one:
+
+- **The clock goes backwards.** `now` is supplied by the caller. The fenced functions refuse a `now` earlier than the lease's heartbeat with `ClockRegression`, but `reconcile` only compares `now` with stored times. If the host's clock jumps back below `expires_at`, an expired lease looks active again. Use a monotonic source, or persist the largest time seen and never pass anything smaller.
+- **The state and the outbox are saved separately.** The outbox works only if a state change and its message are committed in one transaction. Save the `WorkItem`, the `CheckpointLog` and the `OutboxLedger` in, say, one SQLite write transaction. In two stores without a shared transaction, the crash between them is back.
+- **The receiver doesn't deduplicate.** Delivery is at least once. A crash after the bytes went out and before `mark_acked` sends the message again. Only a receiver that honours the idempotency key turns that into one effect.
+- **A resource ignores the fence.** The fence stops writes that go through the check. If the worker also writes a file, calls an API or pushes a commit directly, the old worker can still do that after its lease has expired. Kleppmann's point applies: every resource that can be written must check the token itself, or be written only through something that does.
+- **Two writers share one snapshot without a compare-and-set.** The crate checks a fence against the `WorkItem` it is given. If two processes each load the item, check, and save, the later save can overwrite the earlier one. The host must make "check the fence, then save" one atomic step in storage, for example `UPDATE … WHERE current_fence = ?`.
+- **The tail of the checkpoint log is cut off.** `verify_chain` proves that each entry follows the one before, not that nothing came after. The item's `last_checkpoint_seq` catches it on the next append; a head digest stored elsewhere catches it on load.
+- **Stalls are reported on every tick.** That is deliberate: nothing is hidden after a restart. If you page a person on each `SurfaceStall`, rate-limit at the edge, for example by recording an incident keyed by `(work_id, kind, stalled_since)`.
+- **There is a bug.** The crate has unit tests, golden vectors, property laws and a walkthrough. It has had no independent audit.
+
+## Use it
+
+```rust title="Claim, crash, reclaim, fence the zombie, finish, settle (from the README)"
+use bayt_durable::{
+    CheckpointLog, ContentDigest, DurableSnapshot, FenceToken, HolderId, IdempotencyKey,
+    LeaseConfig, LeaseId, OutboxId, OutboxRequest, ReconcilePolicy, WorkId, WorkItem,
+    acquire_lease, apply_plan, complete_work, reconcile,
+};
+
+let work_id = WorkId::new("task:5595")?;
+let worker_a = HolderId::new("worker-a")?;
+let worker_b = HolderId::new("worker-b")?;
+let lease_cfg = LeaseConfig::new(30, 300)?;
+let mut policy = ReconcilePolicy::default();
+policy.retry_policy.base_delay_secs = 5;
+policy.retry_policy.max_delay_secs = 5;
+
+let mut snap = DurableSnapshot::new();
+snap.insert_work(WorkItem::new(work_id.clone(), 3, 1_000, true)?)?;
+snap.add_focus(work_id.clone());
+
+// 1. Worker A claims fence = 1 and records hash-chained checkpoint 1.
+let l1 = acquire_lease(
+    snap.get_work_mut(&work_id).ok_or("missing work")?,
+    worker_a.clone(),
+    LeaseId::new("lease-1")?,
+    &lease_cfg,
+    1_000,
+)?;
+let mut log = CheckpointLog::new(work_id.clone());
+log.append(
+    snap.get_work_mut(&work_id).ok_or("missing work")?,
+    &worker_a,
+    l1.fence,
+    ContentDigest::of_bytes(b"step-1"),
+    "indexed files",
+    1_005,
+)?;
+
+// 2. Worker A crashes; lease expires at 1_030; level-triggered reconcile reclaims it.
+let reclaim = reconcile(&snap, &policy, 1_035)?;
+apply_plan(&mut snap, &reclaim, 1_035)?;
+
+// 3. Worker B claims fence = 2; zombie Worker A with fence = 1 is rejected.
+let l2 = acquire_lease(
+    snap.get_work_mut(&work_id).ok_or("missing work")?,
+    worker_b.clone(),
+    LeaseId::new("lease-2")?,
+    &lease_cfg,
+    1_040,
+)?;
+assert_eq!(l2.fence, FenceToken::new(2));
+assert!(complete_work(
+    snap.get_work_mut(&work_id).ok_or("missing work")?,
+    &worker_a,
+    l1.fence,
+    ContentDigest::of_bytes(b"stale"),
+    1_041,
+).is_err());
+
+// 4. Worker B appends checkpoint 2, writes an idempotent outbox wake, and finishes.
+log.append(
+    snap.get_work_mut(&work_id).ok_or("missing work")?,
+    &worker_b,
+    l2.fence,
+    ContentDigest::of_bytes(b"step-2"),
+    "verified output",
+    1_042,
+)?;
+snap.outbox.enqueue_fenced(
+    snap.items.get(&work_id).ok_or("missing work")?,
+    &worker_b,
+    l2.fence,
+    OutboxRequest {
+        id: OutboxId::new("out-1")?,
+        work_id: work_id.clone(),
+        idempotency_key: IdempotencyKey::new("wake:task:5595:done")?,
+        destination: "room:main".to_owned(),
+        payload_digest: ContentDigest::of_bytes(b"task complete"),
+    },
+    1_043,
+)?;
+complete_work(
+    snap.get_work_mut(&work_id).ok_or("missing work")?,
+    &worker_b,
+    l2.fence,
+    ContentDigest::of_bytes(b"outcome-v1"),
+    1_044,
+)?;
+
+// 5. Reconcile dispatches the unacked outbox wake and prunes completed work from focus.
+let post = reconcile(&snap, &policy, 1_045)?;
+apply_plan(&mut snap, &post, 1_045)?;
+assert!(!snap.active_focus.contains(&work_id));
+assert!(!reconcile(&snap, &policy, 1_045)?.has_mutations());
+assert!(log.verify_chain().is_ok());
+```
+
+From here:
+
+- [The crate](https://github.com/aboudzein/bayt/tree/main/crates/bayt-durable) and the order to read it in
+- [CONCEPTS.md](https://github.com/aboudzein/bayt/blob/main/crates/bayt-durable/docs/CONCEPTS.md): the formal model, the proofs and their limits
+- [ADR-0001](https://github.com/aboudzein/bayt/blob/main/crates/bayt-durable/docs/ADR-0001-durable-work-leases.md): what was decided, and what it costs
+- [The walkthrough](https://github.com/aboudzein/bayt/blob/main/crates/bayt-durable/examples/walkthrough.rs): every step of the opening case, end to end
+- [The golden vectors](https://github.com/aboudzein/bayt/blob/main/crates/bayt-durable/tests/vectors/golden.json) and [the property laws](https://github.com/aboudzein/bayt/blob/main/crates/bayt-durable/tests/properties.rs)
+- [The glossary](../glossary/)
+
+## References
+
+- Gray, C. G., and Cheriton, D. R. (1989). *Leases: An Efficient Fault-Tolerant Mechanism for Distributed File Cache Consistency*. Proceedings of the 12th ACM Symposium on Operating Systems Principles (SOSP '89), 202–210.
+- Lampson, B. W. (1996). *How to Build a Highly Available System Using Consensus*. Distributed Algorithms (WDAG '96), LNCS 1151, 1–17.
+- Helland, P. (2007). *Life beyond Distributed Transactions: an Apostate's Opinion*. Third Biennial Conference on Innovative Data Systems Research (CIDR 2007), 132–141.
+- Brooker, M. (2015). *Exponential Backoff and Jitter*. AWS Architecture Blog.
+- Kleppmann, M. (2016). *How to do distributed locking*. martin.kleppmann.com, 8 February 2016.
+- Burns, B., Grant, B., Oppenheimer, D., Brewer, E., and Wilkes, J. (2016). *Borg, Omega, and Kubernetes*. Communications of the ACM, 59(5), 50–57.

@@ -25,4 +25,4 @@ ar:
 
     وقت كتابة الإيصال مستبعد من المقارنة. لولا ذلك لأعاد كل تشغيل كتابة الإيصال، ولما استقر التثبيت أبدًا.
 related: [install-receipt, drift-detection, property-based-testing]
-modules: [install]
+modules: [install, durable]

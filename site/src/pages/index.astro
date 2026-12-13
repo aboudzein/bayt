@@ -5,17 +5,13 @@ import { SITE, withBase } from '../consts';
 import { SITE_ORIGIN } from '../lib/glossary';
 import { getCollection } from 'astro:content';
 
-const moduleOrder = ['identity', 'install', 'capability'];
+const moduleOrder = ['identity', 'install', 'capability', 'durable'];
 const liveModules = (await getCollection('modules', ({ data }) => data.lang === 'en')).sort(
   (a, b) => moduleOrder.indexOf(a.id) - moduleOrder.indexOf(b.id),
 );
 
 const plannedModules = [
   { crateName: 'bayt-spaces', description: 'Who shares what with whom: spaces, members and roles.' },
-  {
-    crateName: 'bayt-durable',
-    description: 'Durable execution journals, replayable step logs, and crash-safe state recovery.',
-  },
   {
     crateName: 'bayt-sealed',
     description: 'End-to-end encrypted sessions and pairing (Noise and CPace) over the identities above.',
@@ -50,13 +46,14 @@ const arUrl = `${SITE_ORIGIN}${withBase('/ar/')}`;
     <p>
       It is a public Rust workspace of small crates that do no I/O of their own. Each one answers a single question
       about machines that work together: who is this, do I trust it, what exactly did it say, what may it do on my
-      behalf, and how does it get onto a machine and off again without leaving a mess? Each is written to be read, with the mathematics worked through in
+      behalf, how does its work survive a crash, and how does it get onto a machine and off again without leaving a mess? Each is written to be read, with the mathematics worked through in
       small numbers and a plain account of where its promises stop.
     </p>
     <p class="muted">
       <a href={withBase('/identity/')}>Start with identity →</a> ·{' '}
       <a href={withBase('/install/')}>Install lifecycle</a> ·{' '}
       <a href={withBase('/capability/')}>Capability authority</a> ·{' '}
+      <a href={withBase('/durable/')}>Durable execution</a> ·{' '}
       <a href={withBase('/ar/')} hreflang="ar">Arabic edition</a> ·{' '}
       <a href={withBase('/glossary/')}>Glossary</a> ·{' '}
       <a href={SITE.github}>GitHub</a>
@@ -115,7 +112,9 @@ const arUrl = `${SITE_ORIGIN}${withBase('/ar/')}`;
         Run its walkthrough. <code>cargo run -p bayt-identity --example walkthrough</code> prints every byte it signs;{' '}
         <code>cargo run -p bayt-install --example walkthrough</code> installs, migrates and removes an app in memory;{' '}
         <code>cargo run -p bayt-capability --example walkthrough</code> traces a hidden-character spoof, a one-time
-        approval, a spend cap and a revocation.
+        approval, a spend cap and a revocation;{' '}
+        <code>cargo run -p bayt-durable --example walkthrough</code> crashes a worker, fences out its zombie write and
+        redelivers a wake after a restart.
       </li>
     </ol>
   </section>

@@ -989,6 +989,7 @@ html[dir='rtl'] .glossary-counterpart-line {
 
 /* Keys, ids and signatures are long words: break them anywhere rather than overflow. */
 
-.prose :not(pre) > code {
+.prose :not(pre) > code,
+.glossary-card code {
   overflow-wrap: anywhere;
 }

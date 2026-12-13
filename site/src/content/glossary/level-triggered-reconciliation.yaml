@@ -1,0 +1,28 @@
+en:
+  title: >-
+    Level-triggered reconciliation
+  short_intuition: >-
+    Don't react to events, which can be missed; look at the current state and act on what is wrong with it, every time you look.
+  real_life_example: >-
+    After a restart, `reconcile` on the saved snapshot finds the completed `task:5595` still in the focus list and its wake still in the outbox. It emits `DeliverOutbox { attempt: 1 }` and `PruneTerminalFromFocus` without any memory of what happened before.
+  full_explanation: |
+    The terms come from electronics. An edge-triggered circuit reacts to a change in a signal; a level-triggered one reacts to the signal's current value. Software controllers have the same choice. A handler for "the lease just expired" fails if the process was down when it expired. A loop that asks "is this lease expired now?" finds it on its next pass. Kubernetes controllers are built this way (Burns and colleagues, 2016).
+
+    `reconcile(snapshot, policy, now)` reads only its arguments and keeps no flags such as "already reported at boot", so a stall that began while the server was down is reported on the first tick after it comes back. It returns a `ReconcilePlan`; `apply_plan` re-checks each action against the snapshot before changing anything.
+
+    Applying the plan and reconciling again at the same time yields no mutations. Stall reports (`SurfaceStall`) are observations, repeated for as long as the condition holds.
+ar:
+  title: >-
+    المطابقة المُستثارة بالمستوى (Level-triggered reconciliation)
+  short_intuition: >-
+    لا تتفاعل مع الأحداث، فقد تفوتك. انظر إلى الحالة الحالية واعمل على ما فيها من خلل، في كل مرة تنظر.
+  real_life_example: >-
+    بعد إعادة التشغيل تجد `reconcile` في اللقطة المحفوظة أن `task:5595` المكتملة ما زالت في قائمة التركيز، وأن رسالة التنبيه ما زالت في صندوق الصادر. فتصدر `DeliverOutbox { attempt: 1 }` و`PruneTerminalFromFocus` دون أي ذاكرة عمّا حدث قبل ذلك.
+  full_explanation: |
+    المصطلحان من الإلكترونيات. الدائرة المستثارة بالحافة تتفاعل مع تغيّر الإشارة، والمستثارة بالمستوى تتفاعل مع قيمتها الحالية. وأمام المتحكّمات البرمجية الخيار نفسه. معالج حدث «انتهى العقد الآن» يفشل إذا كانت العملية متوقفة لحظة الانتهاء. أما حلقة تسأل «هل هذا العقد منتهٍ الآن؟» فتجده في دورتها التالية. وعلى هذا بُنيت متحكّمات Kubernetes (بيرنز وزملاؤه، 2016).
+
+    لا تقرأ `reconcile(snapshot, policy, now)` إلا وسائطها، ولا تحفظ علامات مثل «أُبلغ عنه عند الإقلاع»، فالتعطّل الذي بدأ والخادم متوقف يُبلَّغ عنه في أول دورة بعد عودته. وتعيد `ReconcilePlan`، ثم تعيد `apply_plan` فحص كل خطوة على اللقطة قبل أن تغيّر شيئًا.
+
+    تطبيق الخطة ثم المطابقة مرة أخرى في الوقت نفسه لا ينتج أي تغيير. أما بلاغات التعطّل (`SurfaceStall`) فهي ملاحظات تتكرر ما دام الشرط قائمًا.
+related: [idempotent-reconciliation, time-bounded-lease, transactional-outbox, dead-letter-queue]
+modules: [durable]

@@ -25,4 +25,4 @@ ar:
 
     البصمة لا تخفي شيئًا يسهل تخمينه. من معه بصمة رمز ربط قصير يستطيع حساب بصمة كل الرموز الممكنة ومقارنتها.
 related: [second-preimage, birthday-bound, dns-label-machine-id]
-modules: [identity, install, capability]
+modules: [identity, install, capability, durable]

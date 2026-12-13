@@ -1,0 +1,28 @@
+en:
+  title: >-
+    Fencing token
+  short_intuition: >-
+    A number that goes up by one every time ownership changes hands. Every write carries the number it was issued with, and anything older than the newest is refused.
+  real_life_example: >-
+    `worker-a` holds fence 1, then `worker-b` takes over with fence 2. When `worker-a` wakes up and tries to complete the task, it gets `StaleFence { presented: FenceToken(1), current: FenceToken(2) }`.
+  full_explanation: |
+    Kleppmann (2016) showed why a lock or lease can't protect a resource by itself: the holder can be paused between checking its lease and writing, and its write lands after someone else took over. The fix is for the resource to check a token that grows with every handover.
+
+    Each `WorkItem` keeps `current_fence`, which starts at `FenceToken::ZERO` and is set to the next value by every `acquire_lease`, using checked addition. Every fenced function (`renew_lease`, `release_lease`, `complete_work`, `suspend_work`, `fail_work`, `cancel_work`, `CheckpointLog::append`, `OutboxLedger::enqueue_fenced`) requires the presented fence to equal `current_fence`.
+
+    The stale check runs first, before the terminal-state check, so a zombie is told it is stale even after the new holder has finished. A fence from the future is refused too: only the exact current value passes.
+ar:
+  title: >-
+    رمز السياج (Fencing token)
+  short_intuition: >-
+    رقم يزيد واحدًا كلما انتقلت الملكية من يد إلى يد. كل كتابة تحمل الرقم الذي أُعطي لصاحبها، وكل ما هو أقدم من الأحدث يُرفض.
+  real_life_example: >-
+    يحمل `worker-a` السياج 1، ثم يتسلّم `worker-b` المهمة بالسياج 2. وحين يستيقظ `worker-a` ويحاول إنهاء المهمة يتلقى `StaleFence { presented: FenceToken(1), current: FenceToken(2) }`.
+  full_explanation: |
+    بيّن كليبمان (2016) لماذا لا يحمي القفل أو العقد المورد وحده: قد يتوقف الحامل بين فحص عقده والكتابة، فتصل كتابته بعد أن تسلّم غيره. والحل أن يفحص المورد نفسه رمزًا يكبر مع كل تسليم.
+
+    يحفظ كل `WorkItem` القيمة `current_fence`، وتبدأ من `FenceToken::ZERO`، وتضعها كل `acquire_lease` على القيمة التالية بجمع مفحوص لا يلتف. وكل دالة محمية بالسياج (`renew_lease` و`release_lease` و`complete_work` و`suspend_work` و`fail_work` و`cancel_work` و`CheckpointLog::append` و`OutboxLedger::enqueue_fenced`) تشترط أن يساوي السياج المقدَّم `current_fence`.
+
+    فحص القِدم يأتي أولًا، قبل فحص الحالة النهائية، فيُقال للعامل الميت-الحي إنه متقادم حتى بعد أن أنهى الحامل الجديد عمله. والسياج القادم من المستقبل يُرفض أيضًا: لا تمر إلا القيمة الحالية بالضبط.
+related: [time-bounded-lease, zombie-writer, hash-chained-checkpoint]
+modules: [durable]
