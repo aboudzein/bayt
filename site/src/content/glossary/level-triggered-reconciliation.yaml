@@ -25,4 +25,4 @@ ar:
 
     تطبيق الخطة ثم المطابقة مرة أخرى في الوقت نفسه لا ينتج أي تغيير. أما بلاغات التعطّل (`SurfaceStall`) فهي ملاحظات تتكرر ما دام الشرط قائمًا.
 related: [idempotent-reconciliation, time-bounded-lease, transactional-outbox, dead-letter-queue]
-modules: [durable]
+modules: [durable, fleet]

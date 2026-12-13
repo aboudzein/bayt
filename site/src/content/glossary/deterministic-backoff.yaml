@@ -25,4 +25,4 @@ ar:
 
     المهام المختلفة تتوزع، والمهمة نفسها في المحاولة نفسها تحصل دائمًا على المهلة نفسها، على كل نسخة، وبعد كل إعادة تشغيل، وفي كل اختبار، دون بذرة عشوائية تحتاج حفظها.
 related: [sha-256, domain-separation, dead-letter-queue]
-modules: [durable]
+modules: [durable, fleet]

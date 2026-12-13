@@ -1,0 +1,24 @@
+en:
+  title: >-
+    Thundering herd
+  short_intuition: >-
+    Many clients that failed at the same moment retry at the same moment, and their combined rush knocks the recovering server over again.
+  real_life_example: >-
+    Without jitter, three runners on attempt 3 would all reconnect at 8000 ms. With `bayt-fleet`'s equal jitter they reconnect at 4128, 6425 and 6947 ms.
+  full_explanation: |
+    The name comes from operating systems, where waking every process blocked on one event, when only one can proceed, wastes the machine. In networks the same thing happens after an outage: every client's timer started together, so every retry lands together.
+
+    Brooker (2015) showed that exponential backoff alone keeps clients in lockstep and that adding jitter spreads them out. `reconnect_delay_ms` uses equal jitter, a delay between half the ceiling and the full ceiling, and draws it from a SHA-256 hash of the node's ID and the attempt number, so different runners spread out while each runner's schedule stays reproducible.
+ar:
+  title: >-
+    القطيع الهادر (Thundering herd)
+  short_intuition: >-
+    عملاء كثيرون فشلوا في اللحظة نفسها يعيدون المحاولة في اللحظة نفسها، فيُسقط اندفاعهم المجتمع الخادمَ الذي كان يتعافى.
+  real_life_example: >-
+    دون تشويش، كانت ثلاثة مشغّلات في المحاولة 3 ستعيد الاتصال كلها عند 8000 ms. ومع التشويش المتساوي في `bayt-fleet` تعيد الاتصال عند 4128 و6425 و6947 ms.
+  full_explanation: |
+    الاسم من أنظمة التشغيل، حيث إيقاظ كل العمليات المنتظرة لحدث واحد، مع أن واحدة فقط تستطيع المتابعة، يهدر الجهاز. وفي الشبكات يحدث الشيء نفسه بعد الانقطاع: بدأت مؤقتات كل العملاء معًا، فتصل كل إعادات المحاولة معًا.
+
+    بيّن بروكر (2015) أن التراجع الأسي وحده يُبقي العملاء متزامنين، وأن إضافة التشويش توزّعهم. تستعمل `reconnect_delay_ms` التشويش المتساوي، أي مهلة بين نصف السقف والسقف كاملًا، وتستخرجها من بصمة SHA-256 لمعرّف الجهاز ورقم المحاولة، فتتوزع المشغّلات المختلفة ويبقى جدول كل مشغّل قابلًا للتكرار.
+related: [deterministic-backoff, sha-256, domain-separation]
+modules: [fleet]

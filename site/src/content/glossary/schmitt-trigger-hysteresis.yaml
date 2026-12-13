@@ -1,0 +1,28 @@
+en:
+  title: >-
+    Schmitt-trigger hysteresis
+  short_intuition: >-
+    Switch on at one threshold and off only at a lower one, so a value hovering near either line produces one clean switch instead of a rapid on-off flicker.
+  real_life_example: >-
+    A node enters CPU pressure when its smoothed CPU reaches 0.85 and leaves only when it falls to 0.70. Smoothed CPU of 0.76 keeps a pressured node pressured and a ready node ready.
+  full_explanation: |
+    O. H. Schmitt (1938) built a vacuum-tube trigger with two switching voltages, so a noisy input near the threshold could not make the output chatter. The gap between the two thresholds is the deadband.
+
+    `HysteresisThresholds` gives each signal an `enter_*` and a `recover_*` value, and `validate` refuses a band of zero or negative width. `evaluate_admission` latches a reason when a high-is-bad signal reaches `enter` and keeps it while the signal stays above `recover`; for low-is-bad signals such as free RAM the inequalities flip. The result is `Admit` or `Pressured { reasons }`.
+
+    The property test `law_2_hysteresis_deadband_stability` checks the guarantee: while every signal stays strictly inside its band, the admission state, reasons included, does not change.
+ar:
+  title: >-
+    تخلّف مقداح شميت (Schmitt-trigger hysteresis)
+  short_intuition: >-
+    شغّل عند عتبة، ولا تطفئ إلا عند عتبة أدنى منها، فالقيمة التي تحوم قرب أي من الخطّين تنتج تبديلًا واحدًا نظيفًا بدل وميض سريع بين التشغيل والإطفاء.
+  real_life_example: >-
+    يدخل الجهاز ضغط المعالج حين يبلغ استخدامه المنعّم 0.85، ولا يخرج منه إلا حين ينزل إلى 0.70. والقيمة 0.76 تُبقي الجهاز المضغوط مضغوطًا، والجاهز جاهزًا.
+  full_explanation: |
+    بنى شميت (1938) مقداحًا بصمامات مفرّغة له جهدا تبديل، فلا يستطيع دخل مشوّش قرب العتبة أن يجعل المخرج يتقطّع. والفجوة بين العتبتين هي المنطقة الميتة.
+
+    تعطي `HysteresisThresholds` كل إشارة قيمة `enter_*` وقيمة `recover_*`، وترفض `validate` أي نطاق عرضه صفر أو سالب. وتثبّت `evaluate_admission` السبب حين تبلغ إشارة يضرّ ارتفاعها قيمة `enter`، وتبقيه ما دامت الإشارة فوق `recover`؛ وفي الإشارات التي يضرّ انخفاضها، كالذاكرة الحرة، تنقلب المتباينات. والنتيجة `Admit` أو `Pressured { reasons }`.
+
+    ويفحص اختبار الخصائص `law_2_hysteresis_deadband_stability` هذا الضمان: ما دامت كل إشارة داخل نطاقها تمامًا، لا تتغير حالة القبول، ولا أسبابها.
+related: [exponential-moving-average, pressure-stall-information]
+modules: [fleet]

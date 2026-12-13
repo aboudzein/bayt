@@ -25,4 +25,4 @@ ar:
 
     فحص القِدم يأتي أولًا، قبل فحص الحالة النهائية، فيُقال للعامل الميت-الحي إنه متقادم حتى بعد أن أنهى الحامل الجديد عمله. والسياج القادم من المستقبل يُرفض أيضًا: لا تمر إلا القيمة الحالية بالضبط.
 related: [time-bounded-lease, zombie-writer, hash-chained-checkpoint]
-modules: [durable]
+modules: [durable, fleet]
