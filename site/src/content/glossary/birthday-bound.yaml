@@ -25,4 +25,4 @@ ar:
 
     هذا الحد يخص تطابق *أي* قيمتين. أما إصابة قيمة محددة، وهي ما يحتاجه من يريد انتحال جهازك، فمسألة أخرى أصعب بكثير: نحو `2^160` محاولة.
 related: [second-preimage, dns-label-machine-id, sha-256]
-modules: [identity]
+modules: [identity, vault]

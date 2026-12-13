@@ -25,4 +25,4 @@ ar:
 
     وله فائدة إضافية: الرسالة الموقّعة لا تحتاج أن تُرسل. الطرف الذي يتحقق يعرف مسبقًا ما الذي يجب أن يكون موقّعًا، فيكفي أن يصله المفتاح والتوقيع.
 related: [length-prefix-framing, domain-separation]
-modules: [identity, capability, durable]
+modules: [identity, capability, durable, vault]

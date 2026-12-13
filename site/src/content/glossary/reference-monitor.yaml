@@ -21,4 +21,4 @@ ar:
 
     يحقق `ReferenceMonitor` الشروط الثلاثة هكذا. تتحقق `evaluate` من صحة الطلب، وتصنّف محتواه، وتفحص الإلغاءات وسقوف الإنفاق، ثم تبحث في الأذونات والسياسة، بهذا الترتيب الثابت، قبل أن يُنفَّذ أي شيء. وتعيد `commit_authorized_effect` فحص كل ذلك قبل أن تحتسب استعمالًا أو مبلغًا مصروفًا. وقواعد النواة الثابتة يُعاد التحقق منها عند الإنشاء، وعند `set_rule`، وعند قراءة سياسة أو إذن من JSON. والمراقب كله دالة نقية في مدخلاتها وفي وقت صريح `now: u64`، فتستطيع اختبارات الخصائص تشغيله مئات المرات لكل قانون.
 related: [object-capability, algebraic-elevation, fixed-core-authority, sans-io-crypto]
-modules: [capability]
+modules: [capability, vault]

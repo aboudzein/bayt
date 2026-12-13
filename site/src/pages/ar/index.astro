@@ -5,7 +5,7 @@ import { SITE, withBase } from '../../consts';
 import { SITE_ORIGIN } from '../../lib/glossary';
 import { getCollection } from 'astro:content';
 
-const moduleOrder = ['identity.ar', 'install.ar', 'capability.ar', 'durable.ar'];
+const moduleOrder = ['identity.ar', 'install.ar', 'capability.ar', 'durable.ar', 'vault.ar'];
 const liveModules = (await getCollection('modules', ({ data }) => data.lang === 'ar')).sort(
   (a, b) => moduleOrder.indexOf(a.id) - moduleOrder.indexOf(b.id),
 );
@@ -49,7 +49,7 @@ const arUrl = `${SITE_ORIGIN}${withBase('/ar/')}`;
     </div>
     <p>
       هو مشروع مفتوح المصدر بلغة Rust، مقسوم إلى حزم صغيرة لا تتصل بالشبكة ولا تلمس الملفات بنفسها. كل حزمة تجيب عن
-      سؤال واحد يخصّ الأجهزة التي تعمل معًا: من هذا؟ هل أثق به؟ ماذا قال بالضبط؟ ماذا يجوز له أن يفعل نيابةً عنّي؟ كيف ينجو عمله من الانهيار؟ وكيف يُثبَّت البرنامج على الجهاز ويُزال
+      سؤال واحد يخصّ الأجهزة التي تعمل معًا: من هذا؟ هل أثق به؟ ماذا قال بالضبط؟ ماذا يجوز له أن يفعل نيابةً عنّي؟ كيف ينجو عمله من الانهيار؟ أين يحفظ أسراره؟ وكيف يُثبَّت البرنامج على الجهاز ويُزال
       منه دون أن يترك فوضى؟ وكلها مكتوبة لتُقرأ: الرياضيات محلولة بأرقام صغيرة، ومعها كلام صريح عن المكان الذي تنتهي
       عنده الضمانات.
     </p>
@@ -58,6 +58,7 @@ const arUrl = `${SITE_ORIGIN}${withBase('/ar/')}`;
       <a href={withBase('/ar/install/')}>دورة حياة التثبيت</a> ·{' '}
       <a href={withBase('/ar/capability/')}>الصلاحيات بالقدرات</a> ·{' '}
       <a href={withBase('/ar/durable/')}>التنفيذ الدائم</a> ·{' '}
+      <a href={withBase('/ar/vault/')}>خزنة الأسرار</a> ·{' '}
       <a href={withBase('/ar/glossary/')}>المصطلحات</a> ·{' '}
       <a href={SITE.github}>GitHub</a>
     </p>

@@ -5,7 +5,7 @@ import { SITE, withBase } from '../consts';
 import { SITE_ORIGIN } from '../lib/glossary';
 import { getCollection } from 'astro:content';
 
-const moduleOrder = ['identity', 'install', 'capability', 'durable'];
+const moduleOrder = ['identity', 'install', 'capability', 'durable', 'vault'];
 const liveModules = (await getCollection('modules', ({ data }) => data.lang === 'en')).sort(
   (a, b) => moduleOrder.indexOf(a.id) - moduleOrder.indexOf(b.id),
 );
@@ -46,7 +46,7 @@ const arUrl = `${SITE_ORIGIN}${withBase('/ar/')}`;
     <p>
       It is a public Rust workspace of small crates that do no I/O of their own. Each one answers a single question
       about machines that work together: who is this, do I trust it, what exactly did it say, what may it do on my
-      behalf, how does its work survive a crash, and how does it get onto a machine and off again without leaving a mess? Each is written to be read, with the mathematics worked through in
+      behalf, how does its work survive a crash, where does it keep its secrets, and how does it get onto a machine and off again without leaving a mess? Each is written to be read, with the mathematics worked through in
       small numbers and a plain account of where its promises stop.
     </p>
     <p class="muted">
@@ -54,6 +54,7 @@ const arUrl = `${SITE_ORIGIN}${withBase('/ar/')}`;
       <a href={withBase('/install/')}>Install lifecycle</a> ·{' '}
       <a href={withBase('/capability/')}>Capability authority</a> ·{' '}
       <a href={withBase('/durable/')}>Durable execution</a> ·{' '}
+      <a href={withBase('/vault/')}>Secret vault</a> ·{' '}
       <a href={withBase('/ar/')} hreflang="ar">Arabic edition</a> ·{' '}
       <a href={withBase('/glossary/')}>Glossary</a> ·{' '}
       <a href={SITE.github}>GitHub</a>
@@ -114,7 +115,9 @@ const arUrl = `${SITE_ORIGIN}${withBase('/ar/')}`;
         <code>cargo run -p bayt-capability --example walkthrough</code> traces a hidden-character spoof, a one-time
         approval, a spend cap and a revocation;{' '}
         <code>cargo run -p bayt-durable --example walkthrough</code> crashes a worker, fences out its zombie write and
-        redelivers a wake after a restart.
+        redelivers a wake after a restart;{' '}
+        <code>cargo run -p bayt-vault --example walkthrough</code> seals an API key, stops a cloud slot swap and
+        rollback, wraps the vault key to a second device and keeps the key away from a prompt-injected assistant.
       </li>
     </ol>
   </section>

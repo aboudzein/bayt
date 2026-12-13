@@ -1,0 +1,28 @@
+en:
+  title: >-
+    Device key wrapping
+  short_intuition: >-
+    To give a new device the vault key, the old device locks it with a one-time key that only the new device can recompute. The server carrying it learns nothing.
+  real_life_example: >-
+    The laptop wraps `kek_e2` for `iphone-16-pro` with a one-time X25519 key whose public half is `ba193836…25411`. The phone unwraps it; a stolen laptop's key `0x88…` gets `Err(AEAD authentication failed)`.
+  full_explanation: |
+    `wrap_kek_for_device` uses ephemeral-static Diffie-Hellman on Curve25519, the pattern behind HPKE (RFC 9180). The sender picks a one-time secret `e`, computes `Z = X25519(e, D)` with the device's public key `D`, and derives a wrapping key with HKDF-SHA256 over a transcript naming the vault, the device, the key epoch and both public keys. The device computes the same `Z` from its own secret and the sender's public key `E`.
+
+    The KEK is then sealed with XChaCha20-Poly1305 under 84 bytes of associated data (tag `bayt-vault-device-wrap-aad-v1`, vault, device, epoch). `unwrap_kek_for_device` checks the labels first, refuses a non-contributory all-zero shared value with `WeakKeyExchange`, and then verifies the tag.
+
+    The scheme assumes the sender has the device's real public key. Authenticating that key is outside the crate.
+ar:
+  title: >-
+    تغليف المفتاح للجهاز (Device key wrapping)
+  short_intuition: >-
+    لإعطاء جهاز جديد مفتاح الخزنة، يقفله الجهاز القديم بمفتاح لمرة واحدة لا يستطيع إعادة حسابه إلا الجهاز الجديد. والخادم الذي يحمله لا يعرف شيئًا.
+  real_life_example: >-
+    يغلّف الحاسوب `kek_e2` لأجل `iphone-16-pro` بمفتاح X25519 لمرة واحدة نصفه العام `ba193836…25411`. الهاتف يفك التغليف، ومفتاح حاسوب مسروق `0x88…` يتلقى `Err(AEAD authentication failed)`.
+  full_explanation: |
+    تستعمل `wrap_kek_for_device` تبادل ديفي-هيلمان سريعًا-ثابتًا على المنحنى Curve25519، وهو النمط الذي يقوم عليه HPKE (RFC 9180). يختار المرسل سرًّا لمرة واحدة `e`، ويحسب `Z = X25519(e, D)` بالمفتاح العام للجهاز `D`، ويشتق مفتاح تغليف بدالة HKDF-SHA256 على سجلّ يسمّي الخزنة والجهاز وحقبة المفتاح والمفتاحين العامّين. ويحسب الجهاز القيمة `Z` نفسها من سرّه ومن المفتاح العام للمرسل `E`.
+
+    ثم يُختَم مفتاح الخزنة بخوارزمية XChaCha20-Poly1305 تحت 84 بايتًا من البيانات المرتبطة (الوسم `bayt-vault-device-wrap-aad-v1` والخزنة والجهاز والحقبة). وتفحص `unwrap_kek_for_device` الوسوم أولًا، وترفض القيمة المشتركة الصفرية غير المساهِمة بالخطأ `WeakKeyExchange`، ثم تتحقق من الوسم.
+
+    يفترض هذا المخطط أن المرسل يملك المفتاح العام الحقيقي للجهاز. أما التحقق من أصالة هذا المفتاح فخارج الحزمة.
+related: [envelope-encryption, zero-knowledge-sync, associated-data-binding]
+modules: [vault]

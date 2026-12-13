@@ -25,4 +25,4 @@ ar:
 
     الحزمة تفحص الأذونات ولا توقّعها. لا يمكن تزوير الإذن لأن مراقب المرجع وحده يسجّل الأذونات (`add_grant`)، والمضيف لا يسمح لأي وكيل بالكتابة في ذلك الجدول. وبصمة `digest` القانونية تتيح لطبقة أخرى، مثل `bayt-identity`، أن توقّعه.
 related: [reference-monitor, confused-deputy, monotonic-attenuation, exact-payload-binding]
-modules: [capability]
+modules: [capability, vault]

@@ -25,4 +25,4 @@ ar:
 
     الأسرار وحدها تحتاج هذا. `bayt-identity` تقارن المفاتيح السرية بهذه الطريقة. أما المفاتيح العامة والمعرّفات والتوقيعات فيعرفها الجميع، والمقارنة العادية لا تكشف شيئًا.
 related: [zeroize]
-modules: [identity, capability, durable]
+modules: [identity, capability, durable, vault]

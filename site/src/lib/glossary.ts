@@ -30,6 +30,11 @@ export const MODULE_META: Record<
     enPath: withBase('/durable/'),
     arPath: withBase('/ar/durable/'),
   },
+  vault: {
+    crateName: 'bayt-vault',
+    enPath: withBase('/vault/'),
+    arPath: withBase('/ar/vault/'),
+  },
 };
 
 export async function getSortedGlossary(): Promise<GlossaryEntry[]> {

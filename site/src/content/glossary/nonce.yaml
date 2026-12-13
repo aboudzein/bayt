@@ -25,4 +25,4 @@ ar:
 
     الرقم المستخدم *داخل* توقيعات ECDSA وEdDSA يسمى Nonce أيضًا. وذاك يجب أن يبقى سرًا كذلك، وتجد قصته في بطاقة تكرار الـ Nonce.
 related: [replay-resistance, nonce-reuse, birthday-bound]
-modules: [identity]
+modules: [identity, vault]
