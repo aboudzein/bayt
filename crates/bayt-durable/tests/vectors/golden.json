@@ -1,0 +1,127 @@
+{
+  "description": "Independent golden vectors verifying canonical tagged ContentDigest framing, checkpoint hash-chain bytes, and deterministic SHA-256 retry backoff.",
+  "content_digests": {
+    "raw_abc": {
+      "input_ascii": "abc",
+      "sha256_raw": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+      "tagged_default": "603c2f067da65d2127f57963e69646f11a5005143c5fec9fc8884c85fac577e6"
+    },
+    "outcome_v1": {
+      "tag": "bayt-durable-content-v1",
+      "input_ascii": "task:5595:outcome-v1",
+      "digest": "47536bf22a95bb61830abd300f9533c5ecaf829a957080128b23b927f65dbd89"
+    },
+    "outcome_v2_1byte_diff": {
+      "tag": "bayt-durable-content-v1",
+      "input_ascii": "task:5595:outcome-v2",
+      "digest": "1f82fff8e589f692036a63dbf733b700bfca842a3f010d94caaca8149f0609e0"
+    },
+    "custom_tag": {
+      "tag": "bayt-durable-test-tag-v1",
+      "input_ascii": "hello durable world",
+      "digest": "81b8ed4df21f588e14ecab52f6a9b03e3950fe45dd0660249c0f68c39a36a4cd"
+    }
+  },
+  "checkpoint_chain": {
+    "work_id": "task:5595",
+    "entries": [
+      {
+        "seq": 1,
+        "fence": 1,
+        "recorded_at": 1800000010,
+        "payload_ascii": "task:5595:step-1",
+        "payload_digest": "4ac7b76460cd876135390b8b97a205a89bd91844fa0152b08ecddea7502a79ec",
+        "prev_digest": null,
+        "summary": "parsed manifest",
+        "canonical_bytes_hex": "000000000000001a626179742d64757261626c652d636865636b706f696e742d763100000000000000097461736b3a3535393500000000000000010000000000000001000000006b49d20a4ac7b76460cd876135390b8b97a205a89bd91844fa0152b08ecddea7502a79ec00000000000000000f706172736564206d616e6966657374",
+        "digest": "e1c001452674f2fa7b8e9f12c909c7e805d9290fd71dcc3c729396bbd0f24384"
+      },
+      {
+        "seq": 2,
+        "fence": 2,
+        "recorded_at": 1800000080,
+        "payload_ascii": "task:5595:step-2",
+        "payload_digest": "2a9f84651dcd3dd8d5e0526d1c4d44bbccaa5320f0b9aa4761407dd04d8453a6",
+        "prev_digest": "e1c001452674f2fa7b8e9f12c909c7e805d9290fd71dcc3c729396bbd0f24384",
+        "summary": "verified checksums after failover",
+        "canonical_bytes_hex": "000000000000001a626179742d64757261626c652d636865636b706f696e742d763100000000000000097461736b3a3535393500000000000000020000000000000002000000006b49d2502a9f84651dcd3dd8d5e0526d1c4d44bbccaa5320f0b9aa4761407dd04d8453a601e1c001452674f2fa7b8e9f12c909c7e805d9290fd71dcc3c729396bbd0f243840000000000000021766572696669656420636865636b73756d73206166746572206661696c6f766572",
+        "digest": "72be1b51238fbbc89e5545c0b0405097d914cf1c44d305c62061781e9175f075"
+      },
+      {
+        "seq": 3,
+        "fence": 2,
+        "recorded_at": 1800000095,
+        "payload_ascii": "task:5595:step-3",
+        "payload_digest": "74b9288c9814922dca405ff2d7374998e338b72e289371c9fcd657d6bb98f7a1",
+        "prev_digest": "72be1b51238fbbc89e5545c0b0405097d914cf1c44d305c62061781e9175f075",
+        "summary": "sealed final artifact",
+        "canonical_bytes_hex": "000000000000001a626179742d64757261626c652d636865636b706f696e742d763100000000000000097461736b3a3535393500000000000000030000000000000002000000006b49d25f74b9288c9814922dca405ff2d7374998e338b72e289371c9fcd657d6bb98f7a10172be1b51238fbbc89e5545c0b0405097d914cf1c44d305c62061781e9175f07500000000000000157365616c65642066696e616c206172746966616374",
+        "digest": "ab849ce92f60193cb03c8d0a50df3a5ba9be93411c581558f5e596dfe4f2a689"
+      }
+    ]
+  },
+  "retry_backoff": {
+    "policy": {
+      "max_attempts": 6,
+      "base_delay_secs": 10,
+      "max_delay_secs": 120,
+      "backoff_multiplier": 2
+    },
+    "cases": [
+      {
+        "work_id": "task:5595",
+        "attempt": 1,
+        "raw_backoff_secs": 10,
+        "min_jitter_secs": 5,
+        "max_jitter_secs": 10,
+        "jitter_hash_u64": 12070661899499639176,
+        "delay_secs": 9
+      },
+      {
+        "work_id": "task:5595",
+        "attempt": 2,
+        "raw_backoff_secs": 20,
+        "min_jitter_secs": 10,
+        "max_jitter_secs": 20,
+        "jitter_hash_u64": 10237247863975391498,
+        "delay_secs": 18
+      },
+      {
+        "work_id": "task:5595",
+        "attempt": 3,
+        "raw_backoff_secs": 40,
+        "min_jitter_secs": 20,
+        "max_jitter_secs": 40,
+        "jitter_hash_u64": 3348816444559532919,
+        "delay_secs": 20
+      },
+      {
+        "work_id": "task:5595",
+        "attempt": 4,
+        "raw_backoff_secs": 80,
+        "min_jitter_secs": 40,
+        "max_jitter_secs": 80,
+        "jitter_hash_u64": 1132218689920927251,
+        "delay_secs": 55
+      },
+      {
+        "work_id": "task:5595",
+        "attempt": 5,
+        "raw_backoff_secs": 120,
+        "min_jitter_secs": 60,
+        "max_jitter_secs": 120,
+        "jitter_hash_u64": 5060193175204039525,
+        "delay_secs": 79
+      },
+      {
+        "work_id": "task:5596",
+        "attempt": 2,
+        "raw_backoff_secs": 20,
+        "min_jitter_secs": 10,
+        "max_jitter_secs": 20,
+        "jitter_hash_u64": 3199676003720175774,
+        "delay_secs": 13
+      }
+    ]
+  }
+}
