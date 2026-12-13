@@ -1,0 +1,117 @@
+{
+  "content_digests": {
+    "raw_abc": {
+      "input_ascii": "abc",
+      "sha256_raw": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+      "tagged_default": "e994b01f38328ac4757a0b544fd60bf5e9fcfd9779980490e0d21020c77bb7d1"
+    },
+    "custom_tag": {
+      "tag": "bayt-vault-audit-v1",
+      "input_ascii": "openai-api-key",
+      "digest": "3de38227e84f910514d76a853c6333c56b9012c4fcb389d5c2cd51dbb8ffece5"
+    }
+  },
+  "aad_framing": {
+    "payload_aad_fresh": {
+      "vault_id": "vault-prod",
+      "name": "openai-api-key",
+      "version": 1,
+      "payload_epoch": 1,
+      "hex": "0000000000000019626179742d7661756c742d7061796c6f61642d6161642d7631000000000000000a7661756c742d70726f64000000000000000e6f70656e61692d6170692d6b657900000000000000010000000000000001"
+    },
+    "dek_aad_fresh": {
+      "vault_id": "vault-prod",
+      "name": "openai-api-key",
+      "version": 1,
+      "epoch": 1,
+      "payload_epoch": 1,
+      "hex": "0000000000000015626179742d7661756c742d64656b2d6161642d7631000000000000000a7661756c742d70726f64000000000000000e6f70656e61692d6170692d6b6579000000000000000100000000000000010000000000000001"
+    },
+    "dek_aad_rewrapped": {
+      "vault_id": "vault-prod",
+      "name": "openai-api-key",
+      "version": 1,
+      "epoch": 2,
+      "payload_epoch": 1,
+      "hex": "0000000000000015626179742d7661756c742d64656b2d6161642d7631000000000000000a7661756c742d70726f64000000000000000e6f70656e61692d6170692d6b6579000000000000000100000000000000020000000000000001"
+    },
+    "device_wrap_aad": {
+      "vault_id": "vault-prod",
+      "target_device_id": "iphone-16-pro",
+      "epoch": 2,
+      "hex": "000000000000001d626179742d7661756c742d6465766963652d777261702d6161642d7631000000000000000a7661756c742d70726f64000000000000000d6970686f6e652d31362d70726f0000000000000002"
+    }
+  },
+  "hkdf_subkeys": {
+    "kek_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "cases": [
+      {
+        "domain": "sync-mac",
+        "context_ascii": "vault-prod:v1",
+        "derived_hex": "6dbb31e7960616203e355277ce43f15e43d118cbe9396620ebd9f58f4b31aa96"
+      },
+      {
+        "domain": "ab",
+        "context_ascii": "cd",
+        "derived_hex": "64123b37094507f6679596bf1b749d10bb8ad3da1d059257db5599590b61c962"
+      },
+      {
+        "domain": "a",
+        "context_ascii": "bcd",
+        "derived_hex": "c24b80673be80dc1ad5c8ab5bd8517219ccc3a2e5b49edff207effbdb45ca6de"
+      }
+    ]
+  },
+  "recovery_keys": [
+    {
+      "key_hex": "1111111111111111111111111111111111111111111111111111111111111111",
+      "checksum_hex": "bbf0be",
+      "formatted": "BAYT-CEIR-CEIR-CEIR-CEIR-CEIR-CEIR-CEIR-CEIR-CEIR-CEIR-CEIR-CEIR-CEI3-X4F6"
+    },
+    {
+      "key_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "checksum_hex": "9d2ea9",
+      "formatted": "BAYT-AAAQ-EAYE-AUDA-OCAJ-BIFQ-YDIO-B4IB-CEQT-CQKR-MFYY-DENB-WHA5-DYPZ-2LVJ"
+    },
+    {
+      "key_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "checksum_hex": "1fb773",
+      "formatted": "BAYT-UWS2-LJNF-UWS2-LJNF-UWS2-LJNF-UWS2-LJNF-UWS2-LJNF-UWS2-LJNF-UWSR-7N3T"
+    }
+  ],
+  "masked_hints": [
+    {
+      "secret_hex": "736b2d70726f6a2d6578616d706c652d7365637265742d31323334",
+      "hint": "sk-...1234"
+    },
+    {
+      "secret_hex": "313233343536373839303132333435",
+      "hint": "<secret:15 bytes>"
+    },
+    {
+      "secret_hex": "73686f7274",
+      "hint": "<secret:5 bytes>"
+    },
+    {
+      "secret_hex": "000102ff000102ff000102ff000102ff000102ff000102ff000102ff000102ff",
+      "hint": "<secret:32 bytes>"
+    },
+    {
+      "secret_hex": "737061636520696e206b65792076616c75652031323334",
+      "hint": "<secret:23 bytes>"
+    }
+  ],
+  "broker": {
+    "entropy_hex": "9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a",
+    "capability_placeholder": "os_cap_tknjvgu2tknjvgu2tknjvgu2tknjvgu2tknjvgu2tknjvgu2tkna",
+    "placeholder_digest": "5a9a3e5a027dff2445bd347cc8c2249ad0b2ea6c01495bc38143b75da7a8656e",
+    "redaction": {
+      "secrets_utf8": [
+        "sk+live/secret=001",
+        "ghp_ExampleToken987654"
+      ],
+      "input_utf8": "raw=sk+live/secret=001 b64=c2srbGl2ZS9zZWNyZXQ9MDAx b64url=c2srbGl2ZS9zZWNyZXQ9MDAx pct=sk%2blive%2fsecret%3d001 second=ghp_ExampleToken987654 ok",
+      "expected_utf8": "raw=[REDACTED] b64=[REDACTED] b64url=[REDACTED] pct=[REDACTED] second=[REDACTED] ok"
+    }
+  }
+}

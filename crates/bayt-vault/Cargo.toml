@@ -1,0 +1,33 @@
+[package]
+name = "bayt-vault"
+description = "Zero-I/O cryptographic secret vault: envelope encryption with canonical AAD slot/epoch binding, two-factor Argon2id + recovery-key KDF, X25519 multi-device wrapping, rollback-protected sync, non-exportable credential brokering, and OS privilege-separation audits."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+
+[features]
+default = []
+
+[dependencies]
+argon2.workspace = true
+chacha20poly1305.workspace = true
+data-encoding.workspace = true
+hkdf.workspace = true
+serde.workspace = true
+sha2.workspace = true
+subtle.workspace = true
+thiserror.workspace = true
+x25519-dalek.workspace = true
+zeroize.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true
