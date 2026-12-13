@@ -25,4 +25,4 @@ ar:
 
     في `bayt-identity` يُكتب الطول دائمًا في 4 بايتات. ولأن الحجم ثابت، توجد طريقة واحدة فقط لتفكيك الرسالة. وهذا هو كل البرهان على أن رسالتين مختلفتين لا تشتركان في البايتات نفسها. (الاسم الإنجليزي: Length-prefixed framing.)
 related: [canonical-encoding, domain-separation]
-modules: [identity, capability, durable, vault]
+modules: [identity, capability, durable, vault, rebac]

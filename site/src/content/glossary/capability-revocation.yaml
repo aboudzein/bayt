@@ -25,4 +25,4 @@ ar:
 
     وسقوف الإنفاق تعمل بالطريقة نفسها: يُفحص `BudgetCap` قبل الأذونات، وغياب السقف يرفض الإنفاق (`NoCapConfigured`).
 related: [monotonic-attenuation, object-capability, reference-monitor]
-modules: [capability]
+modules: [capability, rebac]

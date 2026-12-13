@@ -25,4 +25,4 @@ ar:
 
     اسم البروتوكول جزء من النوع نفسه في لغة Rust، فلو خلطت بالخطأ بين بروتوكولين فلن يقبل المترجم الكود أصلًا. لكن الحماية تخص الرسائل المبنية بهذه الطريقة: إذا كان برنامج آخر يوقّع أي بايتات بنفس المفتاح، تضيع الحماية.
 related: [canonical-encoding, length-prefix-framing, replay-resistance]
-modules: [identity, capability, durable, vault]
+modules: [identity, capability, durable, vault, rebac]

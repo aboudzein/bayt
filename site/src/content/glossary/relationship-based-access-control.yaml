@@ -1,0 +1,28 @@
+en:
+  title: >-
+    Relationship-based access control (ReBAC)
+  short_intuition: >-
+    Who may do what follows from how things are connected: you can read a conversation because it sits in a space your team can read, not because your name is on its list.
+  real_life_example: >-
+    Samira can read `conversation:launch-notes` because the conversation's `parent` is `space:design-lab`, the space's viewers are `team:design#member`, and she is on the team. Removing her from the team removes her from every conversation in the space with one tuple.
+  full_explanation: |
+    Lampson (1974) described protection as a matrix of subjects, objects and rights. An access control list stores it one object at a time; role-based access control (Sandhu and colleagues, 1996) groups people into global roles. Both struggle when access depends on *which* object and on structure: nested folders, teams inside organizations, rooms inside spaces.
+
+    ReBAC stores relationships as a graph of tuples, `object#relation@subject`, and a schema says which paths through the graph grant which relation. Gates (2007) named the need, Fong (2011) gave a formal model, and Google's Zanzibar (Pang and colleagues, 2019) ran it across Drive, YouTube, Calendar and Cloud.
+
+    In `bayt-rebac` the graph is a `TupleStore`, the paths are `RewriteExpr` rules in a `SchemaRegistry`, and an `Evaluator` answers `check`, `expand` and `list_objects` with no I/O. It gives exactly what the rules say: a rule written wrongly grants access wrongly, and the proof it returns will be correct about the wrong rule.
+ar:
+  title: >-
+    التحكم بالوصول القائم على العلاقات (ReBAC)
+  short_intuition: >-
+    من يحقّ له ماذا ينتج عن طريقة ارتباط الأشياء: تقرأ المحادثة لأنها في مساحة يقرؤها فريقك، لا لأن اسمك مكتوب في قائمتها.
+  real_life_example: >-
+    تقرأ سميرة `conversation:launch-notes` لأن `parent` المحادثة هو `space:design-lab`، ومشاهدو المساحة هم `team:design#member`، وهي في الفريق. وإخراجها من الفريق يخرجها من كل محادثة في المساحة بصفّ واحد.
+  full_explanation: |
+    وصف لامبسون (1974) الحماية مصفوفةً من الفاعلين والأشياء والحقوق. قائمة التحكم بالوصول تخزّنها شيئًا شيئًا، والتحكم بالوصول القائم على الأدوار (ساندو وزملاؤه، 1996) يجمع الناس في أدوار عامة. وكلاهما يتعثّر حين يتوقف الوصول على الشيء *بعينه* وعلى البنية: مجلدات داخل مجلدات، وفِرق داخل مؤسسات، وغرف داخل مساحات.
+
+    يخزّن ReBAC العلاقات رسمًا بيانيًا من الصفوف `object#relation@subject`، ويقول المخطط أيّ المسارات في الرسم تمنح أيّ علاقة. سمّت غيتس (2007) الحاجة، وأعطاها فونغ (2011) نموذجًا رسميًا، وشغّلها نظام Zanzibar عند Google (بانغ وزملاؤه، 2019) في Drive وYouTube وCalendar وCloud.
+
+    في `bayt-rebac` الرسم هو `TupleStore`، والمسارات قواعد `RewriteExpr` في `SchemaRegistry`، ويجيب `Evaluator` عن `check` و`expand` و`list_objects` دون أي إدخال أو إخراج. وهو يعطي ما تقوله القواعد بالضبط: القاعدة المكتوبة خطأً تمنح الوصول خطأً، والبرهان الذي يعيده يكون صحيحًا عن القاعدة الخاطئة.
+related: [relation-tuple, userset-rewrite, object-capability, reference-monitor]
+modules: [rebac]

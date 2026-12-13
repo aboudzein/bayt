@@ -25,4 +25,4 @@ ar:
 
     وتضييق إذن واسع إلى رسالة واحدة يحتاج الرسالة نفسها: تتأكد `attenuate_to_request` أن الأصل يغطي ذلك الطلب `EffectRequest` بعينه قبل أن تربط الفرع ببصمته. ولأن `ReferenceMonitor::commit_use` تحتسب الاستعمال على كل سلف مسجّل أيضًا، فإن توليد فروع كثيرة يُستعمل كل منها مرة واحدة لا يضاعف رصيد الأصل.
 related: [object-capability, capability-revocation, property-based-testing]
-modules: [capability]
+modules: [capability, rebac]

@@ -21,4 +21,4 @@ ar:
 
     هذا رخيص فقط عندما لا يقوم الكود المختبَر بإدخال وإخراج حقيقي. تخطط `bayt-install` على `&impl HostView`، فيقوم `FakeHost` في الذاكرة مقام جهاز كامل، وتنتهي كل حالة في أقل من ثانية بكثير، وتعطي النتيجة نفسها في كل تشغيل.
 related: [idempotent-reconciliation, sans-io-crypto]
-modules: [install, capability, durable, vault]
+modules: [install, capability, durable, vault, rebac]

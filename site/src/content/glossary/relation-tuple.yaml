@@ -1,0 +1,28 @@
+en:
+  title: >-
+    Relation tuple
+  short_intuition: >-
+    One stored fact of the form "this object has this relation to this subject". Everything else is derived from these facts.
+  real_life_example: >-
+    `space:design-lab#viewer@team:design#member` says the space's viewers include whoever is a member of `team:design`. It doesn't copy the team's members; adding someone to the team adds them to the space.
+  full_explanation: |
+    A tuple is written `object#relation@subject`. The object is `type:id`. The subject is one of three things: a direct entity, `user:samira`; a userset, `team:design#member`, meaning everyone who holds `member` on `team:design`; or a typed wildcard, `user:*`, meaning every user.
+
+    `bayt-rebac` validates each part. Type and relation names start with a lowercase letter; object ids may not contain `:`, `#`, `@`, `*` or `..`, so the text form always splits in exactly one place. The canonical byte encoding is length-prefixed with the domain tag `bayt-rebac-tuple-v1`: `document:spec-1#viewer@user:alice` is 97 bytes and hashes to `7f29bb9e…7a6e`.
+
+    A tuple is a fact, not a permission. Whether that fact grants anything depends on the schema's rewrite rules.
+ar:
+  title: >-
+    صفّ العلاقة (Relation tuple)
+  short_intuition: >-
+    حقيقة واحدة مخزّنة صورتها «لهذا الشيء هذه العلاقة بهذا الفاعل». وكل ما عداها يُشتقّ من هذه الحقائق.
+  real_life_example: >-
+    يقول `space:design-lab#viewer@team:design#member` إن مشاهدي المساحة يشملون كل من هو عضو في `team:design`. وهو لا ينسخ أعضاء الفريق، فإضافة شخص إلى الفريق تضيفه إلى المساحة.
+  full_explanation: |
+    يُكتب الصفّ على صورة `object#relation@subject`. الشيء هو `type:id`، والفاعل واحد من ثلاثة: كيان مباشر مثل `user:samira`، أو مجموعة مستخدمين مثل `team:design#member` وتعني كل من يحمل `member` على `team:design`، أو حرف بدل مُنوَّع مثل `user:*` ويعني كل مستخدم.
+
+    تتحقق `bayt-rebac` من كل جزء. أسماء الأنواع والعلاقات تبدأ بحرف لاتيني صغير، ومعرّفات الأشياء لا يجوز أن تحوي `:` أو `#` أو `@` أو `*` أو `..`، فالصيغة النصية تنقسم دائمًا في موضع واحد. والترميز القانوني بالبايتات مسبوق بالأطوال ومعه وسم المجال `bayt-rebac-tuple-v1`: الصفّ `document:spec-1#viewer@user:alice` طوله 97 بايتًا وبصمته `7f29bb9e…7a6e`.
+
+    الصفّ حقيقة لا صلاحية. وهل تمنح هذه الحقيقة شيئًا أم لا، أمر تقرّره قواعد إعادة الكتابة في المخطط.
+related: [relationship-based-access-control, userset-rewrite, canonical-encoding, length-prefix-framing]
+modules: [rebac]
