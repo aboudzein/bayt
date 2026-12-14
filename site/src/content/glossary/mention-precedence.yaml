@@ -1,0 +1,24 @@
+en:
+  title: >-
+    Mention precedence
+  short_intuition: >-
+    An ordered list of five rules that decides who answers a message when several agents share a conversation. The first rule that matches wins.
+  real_life_example: >-
+    Dana writes "@scribe file this as Thursday's announcement." The assistant is `active` and the critic's relevance verdict is "respond", but both stay quiet: the message names the scribe, so only the scribe answers.
+  full_explanation: |
+    The rules, in order: an agent's message wakes another agent only by mention; a message that mentions agents is answered by exactly those agents; mentioning an agent outside the conversation never starts it silently (a Channel asks the person to add it, a Thread or Task lets it in as a guest when a person asked); with no mention, the participation modes decide; and an agent never wakes itself.
+
+    `bayt-agent-turn` checks "never wakes itself" first because it has no exceptions: if the mention rule ran first, an agent that wrote its own name would wake itself. An ordered list can be argued about one line at a time, and every decision can be explained as "rule n matched". The property test `precedence_rules_decide_who_answers` compares the router with an independent re-implementation of the list.
+ar:
+  title: >-
+    أسبقية الإشارة (Mention precedence)
+  short_intuition: >-
+    قائمة مرتّبة من خمس قواعد تحدد من يجيب عن رسالة حين يتشارك عدة وكلاء محادثة واحدة. أول قاعدة تنطبق هي التي تحكم.
+  real_life_example: >-
+    تكتب دانة «@scribe سجّل هذا إعلانًا ليوم الخميس». المساعد في النمط `active` وحكم الصلة للناقد «أجب»، لكن الاثنين يصمتان: الرسالة تذكر الكاتب، فلا يجيب إلا هو.
+  full_explanation: |
+    القواعد بالترتيب: رسالة الوكيل لا توقظ وكيلًا آخر إلا بالإشارة إليه؛ والرسالة التي تذكر وكلاء يجيب عنها هؤلاء الوكلاء بالضبط؛ وذكر وكيل من خارج المحادثة لا يشغّله بصمت أبدًا (في القناة يُسأل الشخص إن كان يريد إضافته، وفي سلسلة الردود أو المهمة يدخل ضيفًا إن كان الذي ذكره شخصًا)؛ ومن دون إشارة تحسم أنماط المشاركة؛ والوكيل لا يوقظ نفسه أبدًا.
+
+    يفحص `bayt-agent-turn` قاعدة «لا يوقظ نفسه» أولًا لأنها بلا استثناء: لو جاءت قاعدة الإشارة قبلها لأيقظ الوكيلُ نفسه إن كتب اسمه. والقائمة المرتبة يمكن مناقشتها سطرًا سطرًا، وكل قرار يُشرح بعبارة «انطبقت القاعدة n». ويقارن اختبار الخصائص `precedence_rules_decide_who_answers` الموجِّهَ بتطبيق مستقل للقائمة.
+related: [participation-mode, thread-guest, hop-limit]
+modules: [agent-turn]

@@ -1,0 +1,24 @@
+en:
+  title: >-
+    Audience containment
+  short_intuition: >-
+    Content from one conversation may go into another's context only if everyone who can see the second can also see the first.
+  real_life_example: >-
+    The critic may run one session across `#launch` and `#general` because both are public channels of the same space, with the same readers. It may never share that session with a private channel, whose readers are only its members.
+  full_explanation: |
+    Written as sets: content may flow from a source into a reader's context only when $\text{viewers}(\text{source}) \supseteq \text{viewers}(\text{reader})$. This is Denning's (1976) lattice model of information flow, applied to conversations. A model session is an information channel: whatever it read once, it can repeat later.
+
+    `bayt-agent-turn` applies it to lanes. A `per_agent` session may span only conversations with the same audience, which in practice means the public channels of one space. A thread with a guest gets its own lane, because the guest can see the thread but not its parent. A private channel may read a public channel's summary, but not the other way round.
+ar:
+  title: >-
+    احتواء الجمهور (Audience containment)
+  short_intuition: >-
+    محتوى محادثة ما لا يدخل سياق محادثة أخرى إلا إذا كان كل من يرى الثانية يستطيع أن يرى الأولى أيضًا.
+  real_life_example: >-
+    يجوز للناقد أن يشغّل جلسة واحدة عبر `#launch` و`#general` لأنهما قناتان عامتان في المساحة نفسها، ولهما القرّاء أنفسهم. ولا يجوز له أبدًا أن يشارك هذه الجلسة مع قناة خاصة لا يقرؤها إلا أعضاؤها.
+  full_explanation: |
+    بلغة المجموعات: يجوز للمحتوى أن ينتقل من مصدر إلى سياق قارئ فقط حين $\text{viewers}(\text{source}) \supseteq \text{viewers}(\text{reader})$. هذا نموذج الشبكة لتدفق المعلومات الذي وضعته دوروثي دينينغ (1976)، مطبَّقًا على المحادثات. وجلسة النموذج قناة معلومات: ما قرأته مرة تستطيع أن تكرره لاحقًا.
+
+    يطبّقه `bayt-agent-turn` على المسارات. جلسة `per_agent` لا تمتد إلا عبر محادثات لها الجمهور نفسه، أي في الواقع القنوات العامة في مساحة واحدة. وسلسلة الردود التي فيها ضيف تأخذ مسارًا خاصًا بها، لأن الضيف يرى السلسلة ولا يرى أمها. والقناة الخاصة يجوز أن تقرأ ملخص قناة عامة، لا العكس.
+related: [lane-key, thread-guest, sans-io-crypto]
+modules: [agent-turn]

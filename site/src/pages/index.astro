@@ -5,7 +5,7 @@ import { SITE, withBase } from '../consts';
 import { SITE_ORIGIN } from '../lib/glossary';
 import { getCollection } from 'astro:content';
 
-const moduleOrder = ['identity', 'install', 'capability', 'durable', 'vault', 'rebac', 'fleet'];
+const moduleOrder = ['identity', 'install', 'capability', 'durable', 'vault', 'rebac', 'fleet', 'agent-turn'];
 const liveModules = (await getCollection('modules', ({ data }) => data.lang === 'en')).sort(
   (a, b) => moduleOrder.indexOf(a.id) - moduleOrder.indexOf(b.id),
 );
@@ -45,7 +45,7 @@ const arUrl = `${SITE_ORIGIN}${withBase('/ar/')}`;
     <p>
       It is a public Rust workspace of small crates that do no I/O of their own. Each one answers a single question
       about machines that work together: who is this, do I trust it, what exactly did it say, what may it do on my
-      behalf, how does its work survive a crash, where does it keep its secrets, who may see what it holds, is it still there and free to take more work, and how does it get onto a machine and off again without leaving a mess? Each is written to be read, with the mathematics worked through in
+      behalf, how does its work survive a crash, where does it keep its secrets, who may see what it holds, is it still there and free to take more work, which agent answers when several share a conversation, and how does it get onto a machine and off again without leaving a mess? Each is written to be read, with the mathematics worked through in
       small numbers and a plain account of where its promises stop.
     </p>
     <p class="muted">
@@ -56,6 +56,7 @@ const arUrl = `${SITE_ORIGIN}${withBase('/ar/')}`;
       <a href={withBase('/vault/')}>Secret vault</a> ·{' '}
       <a href={withBase('/rebac/')}>Relationship access</a> ·{' '}
       <a href={withBase('/fleet/')}>Fleet liveness</a> ·{' '}
+      <a href={withBase('/agent-turn/')}>Agent turns</a> ·{' '}
       <a href={withBase('/ar/')} hreflang="ar">Arabic edition</a> ·{' '}
       <a href={withBase('/glossary/')}>Glossary</a> ·{' '}
       <a href={SITE.github}>GitHub</a>
@@ -122,7 +123,9 @@ const arUrl = `${SITE_ORIGIN}${withBase('/ar/')}`;
         <code>cargo run -p bayt-rebac --example walkthrough</code> proves who may read a team chat conversation,
         redeems a one-time share link, refuses a stale replica after a kick and checks who may approve a deploy;{' '}
         <code>cargo run -p bayt-fleet --example walkthrough</code> judges a wired and a Wi-Fi machine after the same
-        silence, absorbs a CPU burst, drains a laptop, places a GPU job and hands a lost machine's jobs to recovery.
+        silence, absorbs a CPU burst, drains a laptop, places a GPU job and hands a lost machine's jobs to recovery;{' '}
+        <code>cargo run -p bayt-agent-turn --example walkthrough</code> routes one channel's messages between three
+        agents, queues a busy lane, replays a failed turn, lets a guest into a thread and pauses an agent loop at hop 3.
       </li>
     </ol>
   </section>

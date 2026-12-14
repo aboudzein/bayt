@@ -1,0 +1,24 @@
+en:
+  title: >-
+    Single-flight lane
+  short_intuition: >-
+    At most one turn runs in a session at a time. Messages that arrive meanwhile don't queue up one by one; they leave one mark, and one follow-up turn reads them all.
+  real_life_example: >-
+    Messages #2 and #3 arrive while the assistant is still answering #1. Instead of two more turns, the lane keeps a pending mark at #3, and when the first turn ends, one follow-up turn reads `[2, 3]`.
+  full_explanation: |
+    The idea is the same as Go's `singleflight` and the "dirty bit" in interrupt-driven I/O: requests that arrive while work is in progress collapse into one more run. A queue of every message would make the agent answer a backlog one message at a time, each answer already out of date.
+
+    `bayt-agent-turn`'s `LaneTable` keeps one running turn per lane and one pending mark per conversation, holding the newest trigger. A `per_agent` lane serves several channels, so a single mark would let a trigger in one channel overwrite another's. The property test `lanes_are_single_flight` checks that no lane ever runs two turns and that every mark resumes.
+ar:
+  title: >-
+    المسار أحادي التنفيذ (Single-flight lane)
+  short_intuition: >-
+    لا يجري في الجلسة إلا دور واحد في كل لحظة. والرسائل التي تصل في أثنائه لا تصطف واحدة واحدة، بل تترك علامة واحدة، ويقرؤها كلها دور لاحق واحد.
+  real_life_example: >-
+    تصل الرسالتان 2 و3 والمساعد ما زال يجيب عن 1. بدل دورين إضافيين، يحفظ المسار علامة انتظار عند 3، وحين ينتهي الدور الأول يقرأ دورٌ لاحق واحد `[2, 3]`.
+  full_explanation: |
+    الفكرة نفسها في `singleflight` بلغة Go، وفي «البت المتسخ» في الإدخال والإخراج المدفوع بالمقاطعات: الطلبات التي تصل والعمل جارٍ تنطوي في تشغيل واحد إضافي. أما طابور لكل رسالة فيجعل الوكيل يجيب عن المتراكم رسالةً رسالة، وكل جواب قد فات وقته.
+
+    يحفظ `LaneTable` في `bayt-agent-turn` دورًا جاريًا واحدًا لكل مسار، وعلامة انتظار واحدة لكل محادثة تحمل أحدث رسالة مُطلِقة. ومسار `per_agent` يخدم عدة قنوات، فالعلامة الواحدة كانت ستسمح لرسالة في قناة بأن تمحو علامة قناة أخرى. ويتحقق اختبار الخصائص `lanes_are_single_flight` من أن المسار لا يشغّل دورين أبدًا، ومن أن كل علامة تُستأنف.
+related: [lane-key, unread-delta-slice, at-least-once-delivery]
+modules: [agent-turn]

@@ -1,0 +1,24 @@
+en:
+  title: >-
+    Thread guest
+  short_intuition: >-
+    Someone let into one reply thread or one task conversation, and nothing above it: not the channel it hangs under, not the channel's other threads, not the space.
+  real_life_example: >-
+    In a thread under `#launch`, Dana writes "@auditor @assistant check the numbers." The auditor isn't in the channel, so it becomes a guest of that thread and answers, and both agents move to the thread's own session lane so the auditor never reads the channel's session.
+  full_explanation: |
+    A guest narrows a conversation's audience: everyone in the parent channel can see the thread, but the guest can see only the thread. So anything shared between the thread and its parent, such as a model session, must stop being shared the moment a guest arrives. `bayt-agent-turn` resolves lanes again on the very message that lets the guest in.
+
+    Only a person's mention makes a guest. If an agent or an event mentions an outsider in a thread, the router asks the person instead, so agents can't widen who reads a conversation on their own. A guest on a channel is refused: sharing a whole channel means making someone a member.
+ar:
+  title: >-
+    ضيف سلسلة الردود (Thread guest)
+  short_intuition: >-
+    شخص أو وكيل أُدخل إلى سلسلة ردود واحدة أو محادثة مهمة واحدة، ولا شيء فوقها: لا القناة التي تتفرع منها، ولا سلاسلها الأخرى، ولا المساحة.
+  real_life_example: >-
+    في سلسلة ردود تحت `#launch` تكتب دانة «@auditor @assistant راجعا الأرقام». المدقق ليس في القناة، فيصير ضيفًا على هذه السلسلة ويجيب، وينتقل الوكيلان كلاهما إلى مسار الجلسة الخاص بالسلسلة، فلا يقرأ المدقق جلسة القناة أبدًا.
+  full_explanation: |
+    الضيف يضيّق جمهور المحادثة: كل من في القناة الأم يرى السلسلة، أما الضيف فلا يرى إلا السلسلة. لذلك كل ما تتشاركه السلسلة مع أمها، كجلسة النموذج، يجب أن يتوقف تشاركه لحظة وصول الضيف. ويعيد `bayt-agent-turn` تحديد المسارات على الرسالة نفسها التي أدخلت الضيف.
+
+    لا يصنع الضيفَ إلا إشارةُ شخص. إن ذكر وكيل أو حدث أحدًا من الخارج في سلسلة، يسأل الموجِّه الشخصَ بدلًا من ذلك، فلا يستطيع الوكلاء أن يوسّعوا من يقرأ المحادثة من تلقاء أنفسهم. والضيف على قناة كاملة مرفوض: مشاركة قناة كاملة تعني جعل الشخص عضوًا فيها.
+related: [audience-containment, mention-precedence, lane-key]
+modules: [agent-turn]

@@ -45,6 +45,11 @@ export const MODULE_META: Record<
     enPath: withBase('/fleet/'),
     arPath: withBase('/ar/fleet/'),
   },
+  'agent-turn': {
+    crateName: 'bayt-agent-turn',
+    enPath: withBase('/agent-turn/'),
+    arPath: withBase('/ar/agent-turn/'),
+  },
 };
 
 export async function getSortedGlossary(): Promise<GlossaryEntry[]> {

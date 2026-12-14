@@ -1,0 +1,24 @@
+en:
+  title: >-
+    Hop limit
+  short_intuition: >-
+    Every agent reply is one hop further from the person who started the exchange. Past a fixed number of hops, agents stop waking each other until a person speaks again.
+  real_life_example: >-
+    Dana asks the critic to argue with the scribe. The critic's reply has hop 1 and wakes the scribe; the scribe's has hop 2 and wakes the critic; the critic's next has hop 3 and wakes no one, and the channel shows "Agents paused here: reply to go on".
+  full_explanation: |
+    A person's message or an event has hop 0, and an agent's reply has its trigger's hop plus one. `bayt-agent-turn` lets an agent's message wake another agent only while its hop is below `MAX_AGENT_HOPS` (3), like the time-to-live field in an IP packet.
+
+    The hop limit alone isn't enough: $n$ agents that each name all the others start $1 + (n-1) + (n-1)^2$ turns within three hops, 13 for four agents. So a second limit, `MAX_AGENT_TURNS_PER_TRIGGER` (8), caps the turns started in a conversation from one person's message. Hops strictly increase along a chain, so together the two make every agent exchange finite.
+ar:
+  title: >-
+    حدّ القفزات (Hop limit)
+  short_intuition: >-
+    كل ردّ من وكيل يبعد قفزة واحدة عن الشخص الذي بدأ الحديث. وبعد عدد ثابت من القفزات يتوقف الوكلاء عن إيقاظ بعضهم حتى يتكلم شخص من جديد.
+  real_life_example: >-
+    تطلب دانة من الناقد أن يجادل الكاتب. ردّ الناقد قفزته 1 فيوقظ الكاتب، وردّ الكاتب قفزته 2 فيوقظ الناقد، وردّ الناقد التالي قفزته 3 فلا يوقظ أحدًا، وتعرض القناة السطر "Agents paused here: reply to go on".
+  full_explanation: |
+    رسالة الشخص أو الحدث قفزتها 0، وردّ الوكيل قفزته قفزة رسالته المُطلِقة زائد واحد. ولا يسمح `bayt-agent-turn` لرسالة وكيل بأن توقظ وكيلًا آخر إلا ما دامت قفزتها أقل من `MAX_AGENT_HOPS` (3)، مثل حقل مدة الحياة في حزمة IP.
+
+    حد القفزات وحده لا يكفي: $n$ من الوكلاء يذكر كل منهم الآخرين جميعًا يبدؤون $1 + (n-1) + (n-1)^2$ دورًا في ثلاث قفزات، أي 13 لأربعة وكلاء. لذلك يحدّ قيد ثانٍ، `MAX_AGENT_TURNS_PER_TRIGGER` (8)، الأدوار التي تبدأ في محادثة من رسالة شخص واحدة. والقفزات تزيد دائمًا على طول السلسلة، فيجعل القيدان معًا كل حوار بين الوكلاء منتهيًا.
+related: [mention-precedence, single-flight-lane, property-based-testing]
+modules: [agent-turn]
