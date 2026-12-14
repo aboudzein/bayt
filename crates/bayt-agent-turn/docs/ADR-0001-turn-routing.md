@@ -28,7 +28,7 @@ In a Thread or Task, a person mentioning an outsider makes it a thread guest tha
 
 [`CursorBook`](../src/cursor.rs) moves `last_seen_msg_id` to the trigger only when a turn ends with `Replied` or `NoReply`. A failed or interrupted turn leaves it alone.
 
-*Instead of moving the cursor when the turn starts:* a crash would silently drop the slice. The cost is that a crash after the reply was stored but before the cursor moved shows the agent the same messages again; the agent can see its own reply in the Scope and answer `NO_REPLY`.
+*Instead of moving the cursor when the turn starts:* a crash would silently drop the slice. The cost is that a crash after the reply was stored but before the cursor moved shows the agent the same messages again. Its session already holds the reply it posted, so it can answer `NO_REPLY`.
 
 ### 5. A lane keeps one pending mark per Scope, not a queue
 
