@@ -38,6 +38,7 @@ jobs:
       - run: cargo run -p bayt-vault --example walkthrough --locked
       - run: cargo run -p bayt-rebac --example walkthrough --locked
       - run: cargo run -p bayt-fleet --example walkthrough --locked
+      - run: cargo run -p bayt-agent-turn --example walkthrough --locked
 
   msrv:
     name: Minimum Rust (1.88)

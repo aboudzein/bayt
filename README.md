@@ -20,6 +20,7 @@ Read the illustrated explainer on the companion site: **[bayt.craftnotes.dev](ht
 | [`bayt-durable`](crates/bayt-durable) | **Live** | Durable execution: time-bounded leases, monotonic fencing tokens, hash-chained checkpoints, idempotent outbox ledger, deterministic backoff retries, and level-triggered reconciliation | [bayt.craftnotes.dev/durable/](https://bayt.craftnotes.dev/durable/) |
 | [`bayt-vault`](crates/bayt-vault) | **Live** | Cryptographic secret vault & non-exportable broker: `XChaCha20-Poly1305` envelopes with AAD slot/epoch binding, two-factor `Argon2id` + recovery-key KDF, `X25519` device wrapping, rollback-protected sync, host-allowlisted outbound brokering, and OS posture audits | [bayt.craftnotes.dev/vault/](https://bayt.craftnotes.dev/vault/) |
 | [`bayt-fleet`](crates/bayt-fleet) | **Live** | Cluster liveness & admission control: Hayashibara Phi Accrual failure detector (`erfc` / `erfcx`), EWMA + Schmitt-trigger hysteresis over OS pressure, 7-state node lifecycle FSM with `NodeOffline` lease handoff, capability-aware placement, and SHA-256 reconnect backoff | [bayt.craftnotes.dev/fleet/](https://bayt.craftnotes.dev/fleet/) |
+| [`bayt-agent-turn`](crates/bayt-agent-turn) | **Live** | Multi-agent turn routing: `active` / `listen` / `mention` participation modes, ordered `@mention` precedence and thread-guest invitations, per-`(scope, agent)` at-least-once read cursors with bounded unread delta slices, `per_channel` / `per_agent` / `task` session lanes, single-flight queuing, and a hop-limit loop guard | [bayt.craftnotes.dev/agent-turn/](https://bayt.craftnotes.dev/agent-turn/) |
 | `bayt-sealed` | Planned | End-to-end encrypted sessions and pairing (Noise and CPace) over the identities above | — |
 | `bayt-relay` | Planned | Reaching a machine behind NAT through a relay that can't read what it carries | — |
 | `bayt-acp` | Planned | Harness primitives for driving coding agents over the Agent Client Protocol | — |
@@ -61,6 +62,9 @@ cargo run -p bayt-rebac --example walkthrough
 
 # Trace Phi Accrual LAN vs Wi-Fi detection, EWMA + hysteresis, battery drain, GPU placement, NodeOffline handoff, and reconnect backoff
 cargo run -p bayt-fleet --example walkthrough
+
+# Trace participation modes, a single-flight queue, a failed turn replayed at least once, a thread guest, a hop-limited agent loop, an isolated Task lane, and a bounded delta slice
+cargo run -p bayt-agent-turn --example walkthrough
 
 # Read the API documentation
 cargo doc --workspace --all-features --no-deps --open
