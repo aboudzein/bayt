@@ -6,7 +6,7 @@ en:
   real_life_example: >-
     Nadia's approval on `room:prod-deploy` comes with an `Intersection` proof of two branches: membership through `space:eng-ops`'s owner, and the direct `approver` tuple. Its canonical form is 612 bytes with SHA-256 `f0a98fbc…4adb`.
   full_explanation: |
-    `bayt-rebac` returns a `ProofWitness` with every positive check and none with a denial. It is a tree with one node kind per operator: `DirectTuple`, `WildcardTuple`, `UsersetMembership`, `ComputedUserset`, `TupleToUserset`, `Union` with the index of the branch that matched, `Intersection` with a proof for every branch, and `Exclusion` with the base proof.
+    `opensecond-rebac` returns a `ProofWitness` with every positive check and none with a denial. It is a tree with one node kind per operator: `DirectTuple`, `WildcardTuple`, `UsersetMembership`, `ComputedUserset`, `TupleToUserset`, `Union` with the index of the branch that matched, `Intersection` with a proof for every branch, and `Exclusion` with the base proof.
 
     Every tuple in a witness was read from the snapshot, so a witness is sound by construction; a property law checks it on random graphs. Its canonical bytes start with the tag `bayt-rebac-witness-v1`, then one kind byte per node, `01` to `08`, and length-prefixed fields, so its SHA-256 digest identifies the exact proof.
 
@@ -19,7 +19,7 @@ ar:
   real_life_example: >-
     موافقة نادية على `room:prod-deploy` تأتي مع برهان `Intersection` من فرعين: العضوية عبر مالكة `space:eng-ops`، وصفّ `approver` المباشر. وصيغته القانونية 612 بايتًا وبصمتها SHA-256 هي `f0a98fbc…4adb`.
   full_explanation: |
-    تعيد `bayt-rebac` شاهدًا `ProofWitness` مع كل فحص إيجابي، ولا تعيد شيئًا مع الرفض. وهو شجرة فيها نوع عقدة لكل عامل: `DirectTuple` و`WildcardTuple` و`UsersetMembership` و`ComputedUserset` و`TupleToUserset`، و`Union` مع رقم الفرع الذي طابق، و`Intersection` مع برهان لكل فرع، و`Exclusion` مع برهان الأساس.
+    تعيد `opensecond-rebac` شاهدًا `ProofWitness` مع كل فحص إيجابي، ولا تعيد شيئًا مع الرفض. وهو شجرة فيها نوع عقدة لكل عامل: `DirectTuple` و`WildcardTuple` و`UsersetMembership` و`ComputedUserset` و`TupleToUserset`، و`Union` مع رقم الفرع الذي طابق، و`Intersection` مع برهان لكل فرع، و`Exclusion` مع برهان الأساس.
 
     كل صفّ في الشاهد قُرئ من اللقطة، فالشاهد سليم بحكم بنائه، وقانون خصائص يتحقق من ذلك على رسوم عشوائية. وبايتاته القانونية تبدأ بالوسم `bayt-rebac-witness-v1`، ثم بايت نوع لكل عقدة من `01` إلى `08`، وحقول مسبوقة بأطوالها، فبصمة SHA-256 له تعيّن البرهان بعينه.
 

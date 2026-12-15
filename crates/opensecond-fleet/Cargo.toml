@@ -1,0 +1,28 @@
+[package]
+name = "opensecond-fleet"
+description = "Zero-I/O cluster liveness and admission control: Phi Accrual failure detector, EWMA + Schmitt-trigger hysteresis, Node Lifecycle FSM, capability-aware placement, and deterministic reconnect backoff."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+
+[features]
+default = []
+
+[dependencies]
+data-encoding.workspace = true
+serde.workspace = true
+sha2.workspace = true
+subtle.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

@@ -8,7 +8,7 @@ en:
   full_explanation: |
     Rogaway (2002) formalised authenticated encryption with associated data (AEAD). The associated data is neither encrypted nor stored in the ciphertext, but the tag covers it, so decryption fails unless the caller supplies exactly the same bytes.
 
-    `bayt-vault` binds the slot this way. `payload_aad` encodes the domain tag `bayt-vault-payload-aad-v1`, the vault ID, the secret name, the version and the payload epoch; `dek_aad` adds the current key epoch. Every field is length-prefixed, so different slots always give different bytes. `unseal_secret` computes the associated data from the slot the caller expects, not from the one the blob claims.
+    `opensecond-vault` binds the slot this way. `payload_aad` encodes the domain tag `bayt-vault-payload-aad-v1`, the vault ID, the secret name, the version and the payload epoch; `dek_aad` adds the current key epoch. Every field is length-prefixed, so different slots always give different bytes. `unseal_secret` computes the associated data from the slot the caller expects, not from the one the blob claims.
 
     The binding stops a ciphertext from being moved or downgraded. It doesn't stop an old, genuine ciphertext for the same slot from being served again; that needs rollback protection.
 ar:
@@ -21,7 +21,7 @@ ar:
   full_explanation: |
     صاغ روغاواي (2002) مفهوم التشفير المصادَق مع بيانات مرتبطة (AEAD). البيانات المرتبطة لا تُشفَّر ولا تُخزَّن داخل النص المشفّر، لكن الوسم يغطيها، فيفشل فك التشفير ما لم يقدّم المستدعي البايتات نفسها تمامًا.
 
-    تربط `bayt-vault` الخانة بهذه الطريقة. ترمّز `payload_aad` وسم المجال `bayt-vault-payload-aad-v1` ومعرّف الخزنة واسم السرّ والنسخة وحقبة الحمولة، وتضيف `dek_aad` حقبة المفتاح الحالية. وكل حقل مسبوق بطوله، فالخانات المختلفة تعطي دائمًا بايتات مختلفة. وتحسب `unseal_secret` البيانات المرتبطة من الخانة التي يتوقعها المستدعي، لا من الخانة التي تدّعيها الكتلة.
+    تربط `opensecond-vault` الخانة بهذه الطريقة. ترمّز `payload_aad` وسم المجال `bayt-vault-payload-aad-v1` ومعرّف الخزنة واسم السرّ والنسخة وحقبة الحمولة، وتضيف `dek_aad` حقبة المفتاح الحالية. وكل حقل مسبوق بطوله، فالخانات المختلفة تعطي دائمًا بايتات مختلفة. وتحسب `unseal_secret` البيانات المرتبطة من الخانة التي يتوقعها المستدعي، لا من الخانة التي تدّعيها الكتلة.
 
     هذا الربط يمنع نقل النص المشفّر أو إنزاله إلى حقبة أقدم. لكنه لا يمنع إعادة تقديم نص مشفّر قديم وأصيل للخانة نفسها، وهذا يحتاج إلى الحماية من الرجوع.
 related: [envelope-encryption, canonical-encoding, length-prefix-framing, rollback-protection]

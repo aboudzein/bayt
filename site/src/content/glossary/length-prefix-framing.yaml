@@ -10,7 +10,7 @@ en:
 
     A separator character helps only if it can never appear inside a field. A length has no such condition: it works for any bytes, including keys and nonces.
 
-    In `bayt-identity` a length is always 4 bytes, the most significant first. Because the size is fixed, a reader can take the encoding apart in exactly one way. That is the whole proof that two different statements never share their bytes.
+    In `opensecond-runtime-identity` a length is always 4 bytes, the most significant first. Because the size is fixed, a reader can take the encoding apart in exactly one way. That is the whole proof that two different statements never share their bytes.
 ar:
   title: >-
     كتابة الطول قبل الحقل
@@ -23,6 +23,6 @@ ar:
 
     وضع حرف فاصل لا ينفع إلا إذا كان مستحيلًا أن يظهر داخل حقل. أما الطول فلا يحتاج هذا الشرط، وينفع مع أي بايتات، حتى المفاتيح والأرقام العشوائية.
 
-    في `bayt-identity` يُكتب الطول دائمًا في 4 بايتات. ولأن الحجم ثابت، توجد طريقة واحدة فقط لتفكيك الرسالة. وهذا هو كل البرهان على أن رسالتين مختلفتين لا تشتركان في البايتات نفسها. (الاسم الإنجليزي: Length-prefixed framing.)
+    في `opensecond-runtime-identity` يُكتب الطول دائمًا في 4 بايتات. ولأن الحجم ثابت، توجد طريقة واحدة فقط لتفكيك الرسالة. وهذا هو كل البرهان على أن رسالتين مختلفتين لا تشتركان في البايتات نفسها. (الاسم الإنجليزي: Length-prefixed framing.)
 related: [canonical-encoding, domain-separation]
 modules: [identity, capability, durable, vault, rebac, fleet]

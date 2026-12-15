@@ -8,7 +8,7 @@ en:
   full_explanation: |
     A signature covers bytes, not intentions. If two kinds of message can have the same bytes, a signature on one is a signature on the other, and an attacker will find the pair that hurts.
 
-    Domain separation prevents it at the first byte. In `bayt-identity` each kind of statement has its own prefix, made of a namespace, a label and a version. The machine id's hash and the session bindings have prefixes of their own as well.
+    Domain separation prevents it at the first byte. In `opensecond-runtime-identity` each kind of statement has its own prefix, made of a namespace, a label and a version. The machine id's hash and the session bindings have prefixes of their own as well.
 
     The namespace is a type parameter in Rust, so mixing two protocols' ids or statements by accident doesn't compile. It covers the statements this encoding makes: if another program signs arbitrary bytes with the same key, the protection is gone.
 ar:
@@ -21,7 +21,7 @@ ar:
   full_explanation: |
     التوقيع يغطي بايتات، لا نوايا. إذا أمكن أن يكون لنوعين من الرسائل نفس البايتات، فالتوقيع على أحدهما توقيع على الآخر، والمهاجم سيبحث عن الحالة التي تؤذيك.
 
-    فصل المجالات (Domain separation) يمنع هذا من أول بايت. في `bayt-identity` لكل نوع من الرسائل بداية خاصة به، مكوّنة من اسم البروتوكول ونوع الرسالة ورقم الإصدار. وحتى حساب معرّف الجهاز له بداية خاصة.
+    فصل المجالات (Domain separation) يمنع هذا من أول بايت. في `opensecond-runtime-identity` لكل نوع من الرسائل بداية خاصة به، مكوّنة من اسم البروتوكول ونوع الرسالة ورقم الإصدار. وحتى حساب معرّف الجهاز له بداية خاصة.
 
     اسم البروتوكول جزء من النوع نفسه في لغة Rust، فلو خلطت بالخطأ بين بروتوكولين فلن يقبل المترجم الكود أصلًا. لكن الحماية تخص الرسائل المبنية بهذه الطريقة: إذا كان برنامج آخر يوقّع أي بايتات بنفس المفتاح، تضيع الحماية.
 related: [canonical-encoding, length-prefix-framing, replay-resistance]

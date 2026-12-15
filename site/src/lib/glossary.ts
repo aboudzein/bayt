@@ -11,42 +11,42 @@ export const MODULE_META: Record<
   { crateName: string; enPath: string; arPath?: string }
 > = {
   identity: {
-    crateName: 'bayt-identity',
+    crateName: 'opensecond-runtime-identity',
     enPath: withBase('/identity/'),
     arPath: withBase('/ar/identity/'),
   },
   install: {
-    crateName: 'bayt-install',
+    crateName: 'opensecond-install',
     enPath: withBase('/install/'),
     arPath: withBase('/ar/install/'),
   },
   capability: {
-    crateName: 'bayt-capability',
+    crateName: 'opensecond-capability',
     enPath: withBase('/capability/'),
     arPath: withBase('/ar/capability/'),
   },
   durable: {
-    crateName: 'bayt-durable',
+    crateName: 'opensecond-durable',
     enPath: withBase('/durable/'),
     arPath: withBase('/ar/durable/'),
   },
   vault: {
-    crateName: 'bayt-vault',
+    crateName: 'opensecond-vault',
     enPath: withBase('/vault/'),
     arPath: withBase('/ar/vault/'),
   },
   rebac: {
-    crateName: 'bayt-rebac',
+    crateName: 'opensecond-rebac',
     enPath: withBase('/rebac/'),
     arPath: withBase('/ar/rebac/'),
   },
   fleet: {
-    crateName: 'bayt-fleet',
+    crateName: 'opensecond-fleet',
     enPath: withBase('/fleet/'),
     arPath: withBase('/ar/fleet/'),
   },
   'agent-turn': {
-    crateName: 'bayt-agent-turn',
+    crateName: 'opensecond-agent-turn',
     enPath: withBase('/agent-turn/'),
     arPath: withBase('/ar/agent-turn/'),
   },

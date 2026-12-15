@@ -8,7 +8,7 @@ en:
   full_explanation: |
     Written as sets: content may flow from a source into a reader's context only when $\text{viewers}(\text{source}) \supseteq \text{viewers}(\text{reader})$. This is Denning's (1976) lattice model of information flow, applied to conversations. A model session is an information channel: whatever it read once, it can repeat later.
 
-    `bayt-agent-turn` applies it to lanes. A `per_agent` session may span only conversations with the same audience, which in practice means the public channels of one space. A thread with a guest gets its own lane, because the guest can see the thread but not its parent. A private channel may read a public channel's summary, but not the other way round.
+    `opensecond-agent-turn` applies it to lanes. A `per_agent` session may span only conversations with the same audience, which in practice means the public channels of one space. A thread with a guest gets its own lane, because the guest can see the thread but not its parent. A private channel may read a public channel's summary, but not the other way round.
 ar:
   title: >-
     احتواء الجمهور (Audience containment)
@@ -19,6 +19,6 @@ ar:
   full_explanation: |
     بلغة المجموعات: يجوز للمحتوى أن ينتقل من مصدر إلى سياق قارئ فقط حين $\text{viewers}(\text{source}) \supseteq \text{viewers}(\text{reader})$. هذا نموذج الشبكة لتدفق المعلومات الذي وضعته دوروثي دينينغ (1976)، مطبَّقًا على المحادثات. وجلسة النموذج قناة معلومات: ما قرأته مرة تستطيع أن تكرره لاحقًا.
 
-    يطبّقه `bayt-agent-turn` على المسارات. جلسة `per_agent` لا تمتد إلا عبر محادثات لها الجمهور نفسه، أي في الواقع القنوات العامة في مساحة واحدة. وسلسلة الردود التي فيها ضيف تأخذ مسارًا خاصًا بها، لأن الضيف يرى السلسلة ولا يرى أمها. والقناة الخاصة يجوز أن تقرأ ملخص قناة عامة، لا العكس.
+    يطبّقه `opensecond-agent-turn` على المسارات. جلسة `per_agent` لا تمتد إلا عبر محادثات لها الجمهور نفسه، أي في الواقع القنوات العامة في مساحة واحدة. وسلسلة الردود التي فيها ضيف تأخذ مسارًا خاصًا بها، لأن الضيف يرى السلسلة ولا يرى أمها. والقناة الخاصة يجوز أن تقرأ ملخص قناة عامة، لا العكس.
 related: [lane-key, thread-guest, sans-io-crypto]
 modules: [agent-turn]

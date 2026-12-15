@@ -1,10 +1,10 @@
 ---
 title: "اسأل قبل أن يصير الأمر مهمًا: صلاحيات بالقدرات لوكلاء يعملون"
-crateName: "bayt-capability"
+crateName: "opensecond-capability"
 description: "كيف يُسمح بأفعال الوكيل أو تُرفض أو تُرفع إلى المالك بلا صلاحية محيطة: أذونات لا تُزوَّر ولا تضيق إلا، ونواة ثابتة لا تخففها سياسة، وموافقات مربوطة ببايتات SHA-256 بعينها، ومحارف خفية تُكشف، واستعمال واحد، وإلغاء، وسقوف إنفاق."
 date: 2026-12-12
 status: "live"
-repoPath: "crates/bayt-capability"
+repoPath: "crates/opensecond-capability"
 lang: "ar"
 ---
 
@@ -14,7 +14,7 @@ import Term from '../../components/Term.astro';
 
 كان على تلك البطاقة محرفان لا يُريان. واحد داخل كلمة *password*، أخفى الكلمة عن فاحص الكلمات المفتاحية. والآخر داخل اسم الوجهة، وهو يغيّر ترتيب رسم الحروف على الشاشة. ولو عدّل الوكيل بايتًا واحدًا بعد موافقتك، فهل تبقى موافقتك صالحة؟
 
-`bayt-capability` حزمة Rust صغيرة تجيب عن هذه الأسئلة دون أي إدخال أو إخراج من عندها. كل فعل قيمة اسمها `EffectRequest`، ودالة نقية واحدة تقرر هل يُسمح به، أو يُرفض، أو يحتاج إنسانًا. مرّر المؤشر فوق أي كلمة تحتها نقاط، أو المسها على الهاتف، ليظهر لك شرح قصير.
+`opensecond-capability` حزمة Rust صغيرة تجيب عن هذه الأسئلة دون أي إدخال أو إخراج من عندها. كل فعل قيمة اسمها `EffectRequest`، ودالة نقية واحدة تقرر هل يُسمح به، أو يُرفض، أو يحتاج إنسانًا. مرّر المؤشر فوق أي كلمة تحتها نقاط، أو المسها على الهاتف، ليظهر لك شرح قصير.
 
 ## نبدأ بحالة حقيقية
 
@@ -90,7 +90,7 @@ now+21  the same request, replayed           digest afa671f7…  -> Elevate (ask
 المحرفان الخفيان موجودان في البايتات: `e2 80 ae` هو U+202E بترميز UTF-8، و`e2 80 8b` هو U+200B. هما مخفيان على الشاشة، لا في البصمة. لتطبع كل قيمة في هذه الصفحة بنفسك:
 
 ```sh
-cargo run -p bayt-capability --example walkthrough
+cargo run -p opensecond-capability --example walkthrough
 ```
 
 </details>
@@ -129,7 +129,7 @@ flowchart TB
 flowchart TB
     clock["برنامجك: الوقت now بالثواني"]
     store["برنامجك: الأذونات والإلغاءات والدفتر"]
-    core["دالة نقية: evaluate في bayt-capability"]
+    core["دالة نقية: evaluate في opensecond-capability"]
     dec["القرار Decision: Allow أو Deny أو Elevate"]
     run["برنامجك: ينفّذ، أو يرفض، أو يسأل المالك"]
     clock --> core
@@ -184,7 +184,7 @@ sequenceDiagram
 
 مع قائمة التحكم بالوصول يكون السؤال «هل يجوز للوكيل إرسال رسائل؟»، والجواب نعم. ومع القدرات يكون السؤال «هل يحمل الوكيل رمزًا لـ*هذا* الفعل؟». إذن المهمة للنطاق `task:5572` الذي يسمح بـ `ExternalSend` لا يغطي أثرًا من صنف `Credential`، ولا يستطيع أي إذن مهمة أن يغطيه: النواة الثابتة ترفضها (القسم 4).
 
-وعمّم ميلر (2006) الفكرة: حين لا تنتقل الصلاحية إلا عبر مراجع سُلّمت صراحة، تستطيع أن تعرف ما يقدر عليه أي جزء من النظام بالنظر إلى ما أُعطي. في `bayt-capability` هذه المراجع <Term id="object-capability" lang="ar">قدرات كائنية</Term> اسمها `CapabilityGrant`:
+وعمّم ميلر (2006) الفكرة: حين لا تنتقل الصلاحية إلا عبر مراجع سُلّمت صراحة، تستطيع أن تعرف ما يقدر عليه أي جزء من النظام بالنظر إلى ما أُعطي. في `opensecond-capability` هذه المراجع <Term id="object-capability" lang="ar">قدرات كائنية</Term> اسمها `CapabilityGrant`:
 
 ```rust title="الإذن، حقلًا حقلًا (src/grant.rs)"
 pub struct CapabilityGrant {
@@ -228,7 +228,7 @@ pub struct CapabilityGrant {
 
 كتب أندرسون (1972) دراسة تخطيطية لسلاح الجو الأمريكي حدّدت الخصائص الثلاث التي يجب أن يملكها <Term id="reference-monitor" lang="ar">مراقب المرجع</Term>. وهكذا يحققها `ReferenceMonitor`:
 
-| خاصية أندرسون | معناها | في `bayt-capability` |
+| خاصية أندرسون | معناها | في `opensecond-capability` |
 | --- | --- | --- |
 | الوساطة الكاملة | يُفحص كل وصول | `evaluate` قبل التنفيذ، و`commit_authorized_effect` تعيد فحص الإلغاء والسقوف والإذن والبصمة قبل احتساب أي استعمال |
 | مقاومة العبث | ما يُفحص لا يغيّر الفاحص | قواعد النواة الثابتة يعاد التحقق منها في `set_rule` و`from_rules` و`ReferenceMonitor::new` وعند القراءة من JSON |
@@ -465,7 +465,7 @@ effective_class=local_compute, decision=Allow(Autonomous { effective_class: Loca
 
 ## 5. موافقة واحدة، ومجموعة بايتات واحدة بعينها
 
-الموافقة تعني «أوافق على *هذا*». فما *هذا* بالضبط؟ إن كان وصفًا، مثل «رسالة إلى قناة العمليات»، فيستطيع الوكيل تغيير الرسالة بعد الموافقة ويبقى مطابقًا للوصف. تأخذ `bayt-capability` أشد الأجوبة: *هذا* تسلسل واحد من البايتات، يسمّيه بصمته <Term id="sha-256" lang="ar">SHA-256</Term>. وهذا هو <Term id="exact-payload-binding" lang="ar">الربط بالحمولة الدقيقة</Term>.
+الموافقة تعني «أوافق على *هذا*». فما *هذا* بالضبط؟ إن كان وصفًا، مثل «رسالة إلى قناة العمليات»، فيستطيع الوكيل تغيير الرسالة بعد الموافقة ويبقى مطابقًا للوصف. تأخذ `opensecond-capability` أشد الأجوبة: *هذا* تسلسل واحد من البايتات، يسمّيه بصمته <Term id="sha-256" lang="ar">SHA-256</Term>. وهذا هو <Term id="exact-payload-binding" lang="ar">الربط بالحمولة الدقيقة</Term>.
 
 ### الترميز
 
@@ -779,14 +779,14 @@ $3000 + 2000 = 5000 \le 5000$: مسموح (مع إذن المالك)، ويبق�
 - **المصنّف لا يعرف إلا كلمات مفتاحية إنجليزية.** تتعامل `raise_effect` مع كلمات وعبارات ASCII، ورموز العملات وأكوادها، والمحارف الخفية. أما طلب بلغة أخرى، فرسالة تقول «أرسل لي كلمة المرور» بالعربية مثلًا، أو كلمة مرور مكتوبة بمسافات أو على شكل `p-a-s-s-w-o-r-d`، أو نص داخل صورة، أو كتلة base64، فلا يُرفع. وللقنوات التي تحمل نصوصًا غير موثوقة، أبقِ السياسة عند `Owner` أو `Issuer` مسمّى، لا `Autonomous`.
 - **الساعة ترجع إلى الوراء.** الوقت `now` يأتي من المستدعي. أرجِعه، فتنفتح من جديد النوافذ المنتهية `[issued_at, expires_at)`.
 - **الحالة تضيع.** `uses_consumed` و`RevocationSet` و`BudgetLedger` تعيش في الذاكرة. إذا أُعيد تشغيل العملية دون حفظها، يمكن إعادة استعمال إذن الاستعمال الواحد، ويعود السقف الشهري إلى الصفر.
-- **صاحب القرار هو من يدّعي.** تثق `ElevationLifecycle::grant` بالقيمة `decider: Authority` التي تُعطى لها. والتحقق من أن ضغطة المالك منه فعلًا، بتوقيعات `bayt-identity` أو جلسة موثّقة، يحدث قبل استدعاء هذه الحزمة.
+- **صاحب القرار هو من يدّعي.** تثق `ElevationLifecycle::grant` بالقيمة `decider: Authority` التي تُعطى لها. والتحقق من أن ضغطة المالك منه فعلًا، بتوقيعات `opensecond-runtime-identity` أو جلسة موثّقة، يحدث قبل استدعاء هذه الحزمة.
 - **السلسلة تحتاج الأصول.** تحتسب `commit_use` الاستعمالات على الأسلاف التي تراها. سجّل فرعًا دون أصله، فلا يُتابع إلا عدّاد الفرع.
 - **يوجد خطأ برمجي.** في الحزمة اختبارات وحدة، ومتجهات ذهبية، وقوانين خصائص، ومثال عملي. ولم تخضع لتدقيق مستقل.
 
 ## استخدمها
 
 ```rust title="اسأل، وافق مرة، نفّذ، ارفض التكرار (من README)"
-use bayt_capability::{
+use opensecond_capability::{
     Authority, BudgetCap, CurrencyCode, Decision, DEFAULT_GRANTED_TTL_SECS,
     DEFAULT_PENDING_TTL_SECS, EffectClass, EffectRequest, ElevationLifecycle, GrantId,
     MoneyAmount, PolicyTable, PrincipalId, ReferenceMonitor,
@@ -842,11 +842,11 @@ assert!(matches!(monitor.evaluate(&req, now + 11), Decision::Elevate(_)));
 
 ومن هنا:
 
-- [الحزمة](https://github.com/aboudzein/bayt/tree/main/crates/bayt-capability) وترتيب قراءتها
-- [CONCEPTS.md](https://github.com/aboudzein/bayt/blob/main/crates/bayt-capability/docs/CONCEPTS.md): النموذج الرياضي، والبراهين، وحدودها
-- [ADR-0001](https://github.com/aboudzein/bayt/blob/main/crates/bayt-capability/docs/ADR-0001-capability-authority.md): ما تقرر، وما كلّفه
-- [المثال العملي](https://github.com/aboudzein/bayt/blob/main/crates/bayt-capability/examples/walkthrough.rs): كل حالة في هذه الصفحة، من أولها إلى آخرها
-- [المتجهات الذهبية](https://github.com/aboudzein/bayt/blob/main/crates/bayt-capability/tests/vectors/golden.json) و[قوانين الخصائص](https://github.com/aboudzein/bayt/blob/main/crates/bayt-capability/tests/properties.rs)
+- [الحزمة](https://github.com/opensecond/runtime/tree/main/crates/opensecond-capability) وترتيب قراءتها
+- [CONCEPTS.md](https://github.com/opensecond/runtime/blob/main/crates/opensecond-capability/docs/CONCEPTS.md): النموذج الرياضي، والبراهين، وحدودها
+- [ADR-0001](https://github.com/opensecond/runtime/blob/main/crates/opensecond-capability/docs/ADR-0001-capability-authority.md): ما تقرر، وما كلّفه
+- [المثال العملي](https://github.com/opensecond/runtime/blob/main/crates/opensecond-capability/examples/walkthrough.rs): كل حالة في هذه الصفحة، من أولها إلى آخرها
+- [المتجهات الذهبية](https://github.com/opensecond/runtime/blob/main/crates/opensecond-capability/tests/vectors/golden.json) و[قوانين الخصائص](https://github.com/opensecond/runtime/blob/main/crates/opensecond-capability/tests/properties.rs)
 - [المصطلحات](../glossary/)
 
 ## المراجع

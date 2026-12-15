@@ -1,0 +1,25 @@
+[package]
+name = "opensecond-agent-turn"
+description = "Zero-I/O multi-agent turn routing: participation modes, mention precedence, thread guests, per-agent read cursors with at-least-once unread delta slices, session lanes, single-flight queuing, and a hop-limit loop guard."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+
+[features]
+default = []
+
+[dependencies]
+serde.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

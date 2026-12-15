@@ -1,10 +1,10 @@
 ---
 title: "Work that survives the crash: leases, fences and level-triggered recovery"
-crateName: "bayt-durable"
+crateName: "opensecond-durable"
 description: "How long-running work survives crashes, restarts and paused workers with no I/O of its own: expiring leases, fencing tokens against zombie writers, one-way terminal states, hash-chained checkpoints, an idempotent outbox, and level-triggered recovery."
 date: 2026-12-13
 status: "live"
-repoPath: "crates/bayt-durable"
+repoPath: "crates/opensecond-durable"
 lang: "en"
 ---
 
@@ -14,7 +14,7 @@ An agent is halfway through a long task. Its worker process has parsed the manif
 
 Then the first worker wakes up. It has no idea that half a minute has passed. It still believes it owns the task, and it sends its own result. Which result wins? And the "task done" message: was it sent once, twice, or not at all, given that the server restarted in the middle?
 
-`bayt-durable` is a small Rust crate that answers these questions with no I/O of its own. Every unit of work is a value, a `WorkItem`, and every change to it is checked by a pure function that takes the time as an argument. Hover over a dotted word, or tap it, for a short explanation.
+`opensecond-durable` is a small Rust crate that answers these questions with no I/O of its own. Every unit of work is a value, a `WorkItem`, and every change to it is checked by a pure function that takes the time as an argument. Hover over a dotted word, or tap it, for a short explanation.
 
 ## A real case first
 
@@ -105,7 +105,7 @@ A checkpoint's digest is <Term id="sha-256">SHA-256</Term> over a <Term id="cano
 SHA-256 of these 131 bytes is `1e6b7bd5d608fb9358454eedb07e166e3cdcd2c6bc1df87abc4aa55cb3b6e96d`. Checkpoint 2 is 180 bytes: its previous-digest field is `01` followed by those 32 bytes, and its summary, `verified artifact after failover`, is 32 bytes long. To print every value in this case yourself:
 
 ```sh
-cargo run -p bayt-durable --example walkthrough
+cargo run -p opensecond-durable --example walkthrough
 ```
 
 </details>
@@ -144,7 +144,7 @@ flowchart TB
     clock["Your program: now, in seconds"]
     store["Your program: the stored snapshot"]
     workers["Workers: acquire, renew, checkpoint, complete"]
-    core["bayt-durable: pure checks and plans"]
+    core["opensecond-durable: pure checks and plans"]
     plan["ReconcilePlan: a list of actions"]
     host["Your program: save atomically, send messages"]
     clock --> core
@@ -157,7 +157,7 @@ flowchart TB
 
 </div>
 
-That makes the core <Term id="sans-io-crypto">sans-I/O</Term>, like the rest of Bayt. Every function that depends on time takes `now: u64`. There is no random number generator and no global state, so the same inputs always give the same answer, on any machine, in any test, after any restart.
+That makes the core <Term id="sans-io-crypto">sans-I/O</Term>, like the rest of OpenSecond Runtime. Every function that depends on time takes `now: u64`. There is no random number generator and no global state, so the same inputs always give the same answer, on any machine, in any test, after any restart.
 
 There are two kinds of caller. **Workers** change one `WorkItem` through fenced functions: `acquire_lease`, `renew_lease`, `release_lease`, `complete_work`, `suspend_work`, `fail_work`, `cancel_work`, `CheckpointLog::append` and `OutboxLedger::enqueue_fenced`. **The reconciler** reads the whole `DurableSnapshot` with `reconcile` and returns a plan, which `apply_plan` carries out. The rest of this page takes the ideas one at a time.
 
@@ -167,7 +167,7 @@ The simplest way to say "worker A owns this task" is a lock. But a lock held by 
 
 Gray and Cheriton (1989) proposed a better deal for file caches: a <Term id="time-bounded-lease">lease</Term>, a lock with an end time. The holder may act until the lease expires, and can renew it while it is alive. If the holder dies, nobody needs to detect the death. Time passes, the lease ends, and the resource is free again.
 
-In `bayt-durable` a `Lease` is active on a half-open interval:
+In `opensecond-durable` a `Lease` is active on a half-open interval:
 
 $$
 \text{active}(\ell, t) \iff \ell.\text{acquired\_at} \le t < \ell.\text{expires\_at}, \qquad \ell.\text{expires\_at} = t_{\text{acquire}} + \text{ttl}.
@@ -316,7 +316,7 @@ stateDiagram-v2
 
 `can_transition(from, to)` allows exactly these arrows. Three states are terminal: `Completed`, `Canceled`, and `Failed` with `terminal: true`. Nothing leaves them.
 
-**Claim (terminal irreversibility).** Once a work item is terminal, no sequence of calls into `bayt-durable` changes its state.
+**Claim (terminal irreversibility).** Once a work item is terminal, no sequence of calls into `opensecond-durable` changes its state.
 
 **Proof sketch.** `can_transition` returns `false` whenever `from.is_terminal()`, and `check_transition` turns that into `TransitionError::TerminalState`. Every function that changes a state calls `check_transition` or tests `is_terminal` first: the fenced mutators through `verify_active_holder`, and `acquire_lease`, `cancel_unleased_work`, `resume_work` and `requeue_failed` directly. `reconcile` emits no state change for a terminal item; the only action it can emit for one is removing it from the focus list, which doesn't touch the item. ∎
 
@@ -635,7 +635,7 @@ For each item and entry, the rules are:
 
 So the second pass may report stalls again, which is the point, but has nothing left to change. ∎
 
-This is the same <Term id="idempotent-reconciliation">idempotent reconciliation</Term> that `bayt-install` uses for machines, applied to work. The walkthrough ends on it: after the acknowledgement, the plan at $T_0 + 79$ is empty, `has_mutations=false`. The property test `law_5_level_triggered_reconciliation_idempotence` checks it for up to 7 random work items in every state, up to 5 outbox entries in every status, random focus lists and random policies.
+This is the same <Term id="idempotent-reconciliation">idempotent reconciliation</Term> that `opensecond-install` uses for machines, applied to work. The walkthrough ends on it: after the acknowledgement, the plan at $T_0 + 79$ is empty, `has_mutations=false`. The property test `law_5_level_triggered_reconciliation_idempotence` checks it for up to 7 random work items in every state, up to 5 outbox entries in every status, random focus lists and random policies.
 
 <details>
 <summary>Worked example: the restart, step by step</summary>
@@ -691,7 +691,7 @@ Every guarantee above rests on an assumption. This is what breaks each one:
 ## Use it
 
 ```rust title="Claim, crash, reclaim, fence the zombie, finish, settle (from the README)"
-use bayt_durable::{
+use opensecond_durable::{
     CheckpointLog, ContentDigest, DurableSnapshot, FenceToken, HolderId, IdempotencyKey,
     LeaseConfig, LeaseId, OutboxId, OutboxRequest, ReconcilePolicy, WorkId, WorkItem,
     acquire_lease, apply_plan, complete_work, reconcile,
@@ -788,11 +788,11 @@ assert!(log.verify_chain().is_ok());
 
 From here:
 
-- [The crate](https://github.com/aboudzein/bayt/tree/main/crates/bayt-durable) and the order to read it in
-- [CONCEPTS.md](https://github.com/aboudzein/bayt/blob/main/crates/bayt-durable/docs/CONCEPTS.md): the formal model, the proofs and their limits
-- [ADR-0001](https://github.com/aboudzein/bayt/blob/main/crates/bayt-durable/docs/ADR-0001-durable-work-leases.md): what was decided, and what it costs
-- [The walkthrough](https://github.com/aboudzein/bayt/blob/main/crates/bayt-durable/examples/walkthrough.rs): every step of the opening case, end to end
-- [The golden vectors](https://github.com/aboudzein/bayt/blob/main/crates/bayt-durable/tests/vectors/golden.json) and [the property laws](https://github.com/aboudzein/bayt/blob/main/crates/bayt-durable/tests/properties.rs)
+- [The crate](https://github.com/opensecond/runtime/tree/main/crates/opensecond-durable) and the order to read it in
+- [CONCEPTS.md](https://github.com/opensecond/runtime/blob/main/crates/opensecond-durable/docs/CONCEPTS.md): the formal model, the proofs and their limits
+- [ADR-0001](https://github.com/opensecond/runtime/blob/main/crates/opensecond-durable/docs/ADR-0001-durable-work-leases.md): what was decided, and what it costs
+- [The walkthrough](https://github.com/opensecond/runtime/blob/main/crates/opensecond-durable/examples/walkthrough.rs): every step of the opening case, end to end
+- [The golden vectors](https://github.com/opensecond/runtime/blob/main/crates/opensecond-durable/tests/vectors/golden.json) and [the property laws](https://github.com/opensecond/runtime/blob/main/crates/opensecond-durable/tests/properties.rs)
 - [The glossary](../glossary/)
 
 ## References

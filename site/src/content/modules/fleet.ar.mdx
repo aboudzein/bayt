@@ -1,10 +1,10 @@
 ---
 title: "متى نعرف أن الجهاز غاب: اشتباه تراكمي، وتخلّف، وتوزيع حتمي"
-crateName: "bayt-fleet"
+crateName: "opensecond-fleet"
 description: "كيف يقرر المنسّق أن الجهاز حيّ أو مشغول أو غائب دون أي إدخال أو إخراج: كاشف الأعطال التراكمي فاي، وتنعيم EWMA، ونطاقات قبول بمقداح شميت، ودورة حياة من سبع حالات، وتوزيع حتمي للعمل، ومهلة إعادة اتصال."
 date: 2026-12-13
 status: "live"
-repoPath: "crates/bayt-fleet"
+repoPath: "crates/opensecond-fleet"
 lang: "ar"
 ---
 
@@ -14,7 +14,7 @@ import Term from '../../components/Term.astro';
 
 الآن مضت 26 ثانية لم يسمع فيها المنسّق شيئًا من جهاز. هل مات؟ إن كان حاسوب لينكس فشبه مؤكد: لم يتأخر قط أكثر من أجزاء من الثانية. وإن كان الـMacBook فغالبًا لا: 26 ثانية هي تأرجحان من تأرجحاته العادية. مهلة ثابتة واحدة لا تصح للاثنين معًا. بل إن الجهاز الحيّ نفسه قد يكون أكثر انشغالًا من أن يأخذ عملًا جديدًا، أو على وشك أن يُفصل عن الشاحن، أو يفرّغه صاحبه للصيانة.
 
-`bayt-fleet` حزمة Rust صغيرة تحوّل النبضات وقراءات الأجهزة إلى هذه القرارات، دون أي إدخال أو إخراج من عندها. الوقت وسيط، وكل قرار قيمة عادية، والمدخلات نفسها تعطي الجواب نفسه على كل جهاز. مرّر المؤشر فوق أي كلمة تحتها نقاط، أو المسها على الهاتف، ليظهر لك شرح قصير.
+`opensecond-fleet` حزمة Rust صغيرة تحوّل النبضات وقراءات الأجهزة إلى هذه القرارات، دون أي إدخال أو إخراج من عندها. الوقت وسيط، وكل قرار قيمة عادية، والمدخلات نفسها تعطي الجواب نفسه على كل جهاز. مرّر المؤشر فوق أي كلمة تحتها نقاط، أو المسها على الهاتف، ليظهر لك شرح قصير.
 
 ## نبدأ بحالة حقيقية
 
@@ -88,7 +88,7 @@ sequenceDiagram
     participant L as linux-pc
     participant M as macbook-m4
     participant C as المنسّق
-    participant D as bayt-durable
+    participant D as opensecond-durable
     L->>C: نبضة كل 20 ثانية
     M->>C: نبضة كل 17 أو 23 ثانية
     Note over C: صمت 26 ثانية، فاي 9.01 مقابل 0.80
@@ -106,7 +106,7 @@ sequenceDiagram
 لتطبع كل قيمة في هذه الحالة بنفسك:
 
 ```sh
-cargo run -p bayt-fleet --example walkthrough
+cargo run -p opensecond-fleet --example walkthrough
 ```
 
 ## الحزمة في صورة واحدة
@@ -121,11 +121,11 @@ flowchart TB
     r2["مشغّل على macbook-m4: واي فاي، بطارية"]
     r3["مشغّل على workstation-5090: GPU"]
     host["مضيف المنسّق: النقل، والساعة، وقراءات النظام"]
-    core["bayt-fleet: قرارات نقية"]
+    core["opensecond-fleet: قرارات نقية"]
     ev["قيم FleetEvent"]
     pl["PlacementOutcome"]
     bo["reconnect_delay_ms: كم ينتظر المشغّل المنقطع"]
-    dur["bayt-durable: استعادة العقود"]
+    dur["opensecond-durable: استعادة العقود"]
     r1 -->|"نبضة + TelemetrySample"| host
     r2 -->|"نبضة + TelemetrySample"| host
     r3 -->|"نبضة + TelemetrySample"| host
@@ -306,7 +306,7 @@ $s_3 = 0.3 \times 0.98 + 0.7 \times 0.5978 = 0.294 + 0.41846 = 0.71246$.
 
 ### لماذا معامل واحد لا اثنان
 
-بعض الأنظمة تنعّم بمعاملين: سريع حين ترتفع القيمة، وبطيء حين تنزل، فتتفاعل مع المتاعب بسرعة ولا تثق بالتعافي إلا ببطء. تُبقي `bayt-fleet` معاملًا واحدًا $\alpha$، وتحصل على اللاتماثل نفسه من المرحلة التالية: يدخل الجهاز الضغط عند عتبة، ولا يخرج منه إلا عند عتبة أدنى. المنعِّم يزيل الضجيج، والنطاق يقرر. وهذا يُبقي كل مرحلة بسيطة بما يكفي لنبرهن عليها.
+بعض الأنظمة تنعّم بمعاملين: سريع حين ترتفع القيمة، وبطيء حين تنزل، فتتفاعل مع المتاعب بسرعة ولا تثق بالتعافي إلا ببطء. تُبقي `opensecond-fleet` معاملًا واحدًا $\alpha$، وتحصل على اللاتماثل نفسه من المرحلة التالية: يدخل الجهاز الضغط عند عتبة، ولا يخرج منه إلا عند عتبة أدنى. المنعِّم يزيل الضجيج، والنطاق يقرر. وهذا يُبقي كل مرحلة بسيطة بما يكفي لنبرهن عليها.
 
 ## 4. عتبتان، بلا تذبذب
 
@@ -398,7 +398,7 @@ flowchart TB
 
 ## 5. سبع حالات، ومن يقرر كلًا منها
 
-حالة العقدة تجيب المجدول عن سؤال واحد: هل يجوز أن يذهب عمل جديد إلى هنا؟ تشتقها `bayt-fleet` من ثلاثة مدخلات مستقلة، بدل أن تحفظها علامةً يستطيع أي أحد أن يضبطها:
+حالة العقدة تجيب المجدول عن سؤال واحد: هل يجوز أن يذهب عمل جديد إلى هنا؟ تشتقها `opensecond-fleet` من ثلاثة مدخلات مستقلة، بدل أن تحفظها علامةً يستطيع أي أحد أن يضبطها:
 
 - **الحياة**، من كاشف فاي: `Alive` أو `Suspect` أو `Offline`؛
 - **القبول**، من نطاقات التخلّف: `Admit` أو `Pressured`؛
@@ -457,7 +457,7 @@ stateDiagram-v2
 FleetEvent::NodeOffline { node_id, phi, stranded_workloads }
 ```
 
-`stranded_workloads` هي كل الأعمال التي كانت العقدة تشغّلها، مرتبة، ويصدر الحدث مرة واحدة في كل نوبة غياب، عند الانتقال، لا في كل فحص لاحق. هذا هو التسليم إلى `bayt-durable`: ستنتهي عقوده على تلك الأعمال على أي حال، لكن المنسّق يستطيع الآن أن يستعيدها عن علم. ويفحص اختبار الخصائص `law_5_offline_handoff_completeness` أن تقديم الوقت بعد عتبة الغياب ينتج حدثًا واحدًا كهذا بالضبط، مع $\varphi \ge 12$ وكل عمل نشط مذكور. ولأن `reconcile_node` تعيد الحساب من المدخلات بدل أن تتفاعل مع الحواف، فهي <Term id="level-triggered-reconciliation" lang="ar">مستثارة بالمستوى</Term>: استدعاؤها مرتين في اللحظة نفسها لا يصدر شيئًا في الثانية، واستدعاؤها بعد إعادة تشغيل المنسّق يجد العقدة الغائبة غائبة.
+`stranded_workloads` هي كل الأعمال التي كانت العقدة تشغّلها، مرتبة، ويصدر الحدث مرة واحدة في كل نوبة غياب، عند الانتقال، لا في كل فحص لاحق. هذا هو التسليم إلى `opensecond-durable`: ستنتهي عقوده على تلك الأعمال على أي حال، لكن المنسّق يستطيع الآن أن يستعيدها عن علم. ويفحص اختبار الخصائص `law_5_offline_handoff_completeness` أن تقديم الوقت بعد عتبة الغياب ينتج حدثًا واحدًا كهذا بالضبط، مع $\varphi \ge 12$ وكل عمل نشط مذكور. ولأن `reconcile_node` تعيد الحساب من المدخلات بدل أن تتفاعل مع الحواف، فهي <Term id="level-triggered-reconciliation" lang="ar">مستثارة بالمستوى</Term>: استدعاؤها مرتين في اللحظة نفسها لا يصدر شيئًا في الثانية، واستدعاؤها بعد إعادة تشغيل المنسّق يجد العقدة الغائبة غائبة.
 
 **الادعاء (حصرية القبول).** `accepts_new_work()` صحيحة إذا وفقط إذا كانت الحالة `Ready`، ولا تختار `place_workload` أي حالة أخرى أبدًا.
 
@@ -565,7 +565,7 @@ $$
 
 ويصف بروكر أيضًا *التشويش الكامل*، الذي يختار من $[0, C_n]$ فيوزّع العملاء أفضل قليلًا. أما التشويش المتساوي فيتنازل عن بعض ذلك التوزيع مقابل حد أدنى مضمون: لا يعيد المشغّل المحاولة فور الفشل أبدًا، فحتى أسوأ المشغّلين حظًا يعطي المنسّق نصف السقف ليتعافى.
 
-والاختيار <Term id="deterministic-backoff" lang="ar">مهلة تراجع حتمية</Term>، كما في `bayt-durable`، لكن مفتاحها العقدة لا العمل:
+والاختيار <Term id="deterministic-backoff" lang="ar">مهلة تراجع حتمية</Term>، كما في `opensecond-durable`، لكن مفتاحها العقدة لا العمل:
 
 $$
 \begin{aligned}
@@ -643,10 +643,10 @@ $C_3 = \min(1000 \cdot 2^3, 60\,000) = 8000$. والحد الأدنى $\lceil 80
 
 - **تتغير طبيعة الشبكة فجأة.** يفترض الكاشف أن الفجوات الأخيرة تصف الفجوة التالية. فإذا انتقل حاسوب محمول من Ethernet إلى نقطة اتصال مزدحمة، حُكم على أولى نبضاته المتأخرة بنافذة ملأى بفجوات سلكية ضيقة، وقد يُشتبه به حتى تلحق النافذة. والعكس صحيح: الجهاز الذي اضطرب تأخره قبل أن يموت يملك $\sigma$ عريضة، فيُعلن غيابه متأخرًا.
 - **الفجوات ليست طبيعية التوزيع.** الذيل ذيل توزيع غاوسي. والشبكات الحقيقية ذيولها أثقل، فقيم $\varphi$ الكبيرة جدًا تبالغ في اليقين. ما زالت العتبات ترتّب الأجهزة ترتيبًا صحيحًا، لكن اقرأ $\varphi = 12$ على أنها «مريب جدًا»، لا على أنها واحد من تريليون حرفيًا.
-- **المنسّق لا يرى الشبكة كلها.** النبضات التي تصل إلى المنسّق لا تقول شيئًا عن عامل فقد طريقه إلى المنسّق لكنه ما زال يصل إلى التخزين المشترك. لا تمنع `bayt-fleet` انقسام الدماغ. يجب أن يصب `NodeOffline` في `bayt-durable`، الذي توقف <Term id="fencing-token" lang="ar">رموز السياج</Term> فيه كتابات العامل المعزول المتأخرة. والفحوص غير المباشرة عبر أعضاء آخرين على طريقة SWIM ‏(داس وغوبتا وموتيفالا 2002) تقلل الاشتباه الخاطئ أكثر؛ وهذا النقل يعيش في المضيف.
+- **المنسّق لا يرى الشبكة كلها.** النبضات التي تصل إلى المنسّق لا تقول شيئًا عن عامل فقد طريقه إلى المنسّق لكنه ما زال يصل إلى التخزين المشترك. لا تمنع `opensecond-fleet` انقسام الدماغ. يجب أن يصب `NodeOffline` في `opensecond-durable`، الذي توقف <Term id="fencing-token" lang="ar">رموز السياج</Term> فيه كتابات العامل المعزول المتأخرة. والفحوص غير المباشرة عبر أعضاء آخرين على طريقة SWIM ‏(داس وغوبتا وموتيفالا 2002) تقلل الاشتباه الخاطئ أكثر؛ وهذا النقل يعيش في المضيف.
 - **الساعة تقفز.** يأتي `now_ms` من المستدعي. والحاسوب المحمول الذي ينام ساعة ثم يمرّر وقت الحائط عند استيقاظه يُعلن غيابه فورًا. وفي مشغّلات الأعمال الخلفية هذا ما تريده عادة؛ وإلا فرشّح السكون والاستئناف في المضيف، واستعمل ساعة رتيبة.
 - **التنعيم يتأخر.** مع $\alpha = 0.3$ يحتاج الهبوط المفاجئ في الذاكرة الحرة من 32 إلى 2 GiB ثماني قراءات ليعبر خط 4 GiB. والحمايات التي يجب أن تتفاعل في قراءة واحدة تحتاج $\alpha$ أعلى، أو إشارات PSI، أو حدًا في النواة.
-- **مجدولان يتشاركان لقطة واحدة.** تقرأ `place_workload` لقطة ولا تحجز شيئًا. ومجدولان يقرران معًا من اللقطة نفسها يختاران العقدة الأعلى نفسها. اجعل التوزيع متسلسلًا لكل منسّق، واقرن `assign_workload` بعقد في `bayt-durable`.
+- **مجدولان يتشاركان لقطة واحدة.** تقرأ `place_workload` لقطة ولا تحجز شيئًا. ومجدولان يقرران معًا من اللقطة نفسها يختاران العقدة الأعلى نفسها. اجعل التوزيع متسلسلًا لكل منسّق، واقرن `assign_workload` بعقد في `opensecond-durable`.
 - **مشغّل لا يبلّغ عن مورد.** العمل الذي يحتاج ذاكرة أو ذاكرة فيديو أو قرصًا لا يوضع أبدًا على عقدة لم تبلّغ عنه. هذا مقصود، لكن المشغّل الذي يُغفل حقلًا لن يحصل أبدًا على مثل هذه الأعمال.
 - **فيها خلل.** في الحزمة اختبارات وحدة، ومتجهات ذهبية، وقوانين خصائص، ومثال عملي. ولم تخضع لتدقيق مستقل.
 
@@ -655,7 +655,7 @@ $C_3 = \min(1000 \cdot 2^3, 60\,000) = 8000$. والحد الأدنى $\lceil 80
 ```rust title="انضمام، توزيع، فقدان عقدة، تسليم، إعادة اتصال (من README)"
 use std::collections::BTreeSet;
 
-use bayt_fleet::{
+use opensecond_fleet::{
     CapabilityTag, DEFAULT_EWMA_ALPHA, FleetEvent, HysteresisThresholds, NodeId, NodeRecord,
     NodeState, PhiConfig, ReconnectConfig, TelemetrySample, WorkloadId, WorkloadRequirements,
     place_workload, reconnect_delay_ms, reconcile_node,
@@ -697,7 +697,7 @@ assert_eq!(outcome.chosen.node_id.as_str(), "workstation-5090");
 
 node.assign_workload(WorkloadId::new("job:render-1")?)?;
 
-// Silence past offline_threshold: NodeOffline carries the stranded job for bayt-durable.
+// Silence past offline_threshold: NodeOffline carries the stranded job for opensecond-durable.
 let events = reconcile_node(&mut node, 120_000)?;
 assert!(matches!(
     events.last(),
@@ -711,11 +711,11 @@ assert!((4_000..=8_000).contains(&delay));
 
 ومن هنا:
 
-- [الحزمة](https://github.com/aboudzein/bayt/tree/main/crates/bayt-fleet) وترتيب قراءتها
-- [CONCEPTS.md](https://github.com/aboudzein/bayt/blob/main/crates/bayt-fleet/docs/CONCEPTS.md): النموذج الرسمي، والثوابت وحدودها
-- [ADR-0001](https://github.com/aboudzein/bayt/blob/main/crates/bayt-fleet/docs/ADR-0001-phi-accrual-and-fleet-admission.md): ما تقرر، وما كلّفه
-- [المثال العملي](https://github.com/aboudzein/bayt/blob/main/crates/bayt-fleet/examples/walkthrough.rs): كل خطوة من الحالة الافتتاحية، من أولها إلى آخرها
-- [المتجهات الذهبية](https://github.com/aboudzein/bayt/blob/main/crates/bayt-fleet/tests/vectors/golden.json) و[قوانين الخصائص](https://github.com/aboudzein/bayt/blob/main/crates/bayt-fleet/tests/properties.rs)
+- [الحزمة](https://github.com/opensecond/runtime/tree/main/crates/opensecond-fleet) وترتيب قراءتها
+- [CONCEPTS.md](https://github.com/opensecond/runtime/blob/main/crates/opensecond-fleet/docs/CONCEPTS.md): النموذج الرسمي، والثوابت وحدودها
+- [ADR-0001](https://github.com/opensecond/runtime/blob/main/crates/opensecond-fleet/docs/ADR-0001-phi-accrual-and-fleet-admission.md): ما تقرر، وما كلّفه
+- [المثال العملي](https://github.com/opensecond/runtime/blob/main/crates/opensecond-fleet/examples/walkthrough.rs): كل خطوة من الحالة الافتتاحية، من أولها إلى آخرها
+- [المتجهات الذهبية](https://github.com/opensecond/runtime/blob/main/crates/opensecond-fleet/tests/vectors/golden.json) و[قوانين الخصائص](https://github.com/opensecond/runtime/blob/main/crates/opensecond-fleet/tests/properties.rs)
 - [المصطلحات](../glossary/)
 
 ## المراجع

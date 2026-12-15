@@ -1,10 +1,10 @@
 ---
 title: "A key the cloud can't swap and the assistant never holds: envelopes, two factors and a broker"
-crateName: "bayt-vault"
+crateName: "opensecond-vault"
 description: "How a secret vault survives a cloud it can't trust and an assistant it can't trust, with no I/O of its own: slot-bound authenticated encryption, a two-factor key, device wrapping, rollback-proof sync, a broker that never hands the key over, and the OS wall it needs."
 date: 2026-12-13
 status: "live"
-repoPath: "crates/bayt-vault"
+repoPath: "crates/opensecond-vault"
 lang: "en"
 ---
 
@@ -14,7 +14,7 @@ A developer keeps an OpenAI key, `openai-api-key`, in a password vault that sync
 
 Encryption alone answers none of these well. A ciphertext can be moved to a different slot, or an old one can be served again, and it still decrypts. A key can be copied to the phone only if something carries it. And an assistant that can read the key file can read the key, however well the file is encrypted, because the assistant runs as the same user who unlocks it.
 
-`bayt-vault` is a small Rust crate that answers each of these with no I/O of its own. It encrypts, checks, plans and refuses; your program does every read, write, clock lookup and network call, and hands the crate the values. Hover over a dotted word, or tap it, for a short explanation.
+`opensecond-vault` is a small Rust crate that answers each of these with no I/O of its own. It encrypts, checks, plans and refuses; your program does every read, write, clock lookup and network call, and hands the crate the values. Hover over a dotted word, or tap it, for a short explanation.
 
 ## A real case first
 
@@ -118,7 +118,7 @@ The associated data is a <Term id="canonical-encoding">canonical encoding</Term>
 The data key's associated data is 93 bytes: its tag, `bayt-vault-dek-aad-v1`, is 21 bytes long, and after the version it carries two numbers, the current key epoch at bytes 77 to 84 and the payload epoch at bytes 85 to 92. When `rewrap_dek` moves the secret to epoch 2, exactly one byte of those 93 changes: byte 84, from `01` to `02`. To print every value in this case yourself:
 
 ```sh
-cargo run -p bayt-vault --example walkthrough
+cargo run -p opensecond-vault --example walkthrough
 ```
 
 </details>
@@ -160,7 +160,7 @@ flowchart TB
     user["The user: passphrase, recovery key"]
     clock["Your program: now, in seconds"]
     cloud["Untrusted cloud: manifest and blobs"]
-    core["bayt-vault: seal, verify, plan, refuse"]
+    core["opensecond-vault: seal, verify, plan, refuse"]
     out["Sealed blobs, sync plans, injected requests, audit reports"]
     host["Your program: store, send, persist watermarks"]
     entropy --> core
@@ -173,7 +173,7 @@ flowchart TB
 
 </div>
 
-That makes the core <Term id="sans-io-crypto">sans-I/O</Term>, like the rest of Bayt. The same inputs always give the same bytes, which is why every hex string on this page can be checked independently. Key types are wiped from memory when dropped (<Term id="zeroize">zeroize</Term>), compared in constant time, and print as `<redacted:32 bytes>`. `SecretBytes` has no `Display`, `Serialize` or `Clone` at all, so logging or serializing a raw secret by accident is a compile error, not a code-review catch.
+That makes the core <Term id="sans-io-crypto">sans-I/O</Term>, like the rest of OpenSecond Runtime. The same inputs always give the same bytes, which is why every hex string on this page can be checked independently. Key types are wiped from memory when dropped (<Term id="zeroize">zeroize</Term>), compared in constant time, and print as `<redacted:32 bytes>`. `SecretBytes` has no `Display`, `Serialize` or `Clone` at all, so logging or serializing a raw secret by accident is a compile error, not a code-review catch.
 
 The crate has six parts. The rest of this page takes them one at a time, starting with the oldest idea.
 
@@ -189,7 +189,7 @@ In 1975 Saltzer and Schroeder published *The Protection of Information in Comput
 
 Twenty-eight years later Provos, Friedl and Honeyman applied this to OpenSSH, in *Preventing Privilege Escalation* (2003). The SSH server has to parse bytes from strangers on the network, which is where bugs get exploited, and it also holds the host key and can log users in. They split it in two: a privileged **monitor** that holds the secrets and does very little, and an unprivileged **child**, running as a different user, that parses the network input and asks the monitor for anything sensitive through a narrow interface. A bug in the parser then gives the attacker an unprivileged process, not the host key. This is <Term id="privilege-separation">privilege separation</Term>.
 
-A coding assistant is the network parser of a developer's machine. It reads web pages, issue comments and dependency READMEs written by strangers, and any of them can carry a prompt injection. So `bayt-vault` takes the same shape:
+A coding assistant is the network parser of a developer's machine. It reads web pages, issue comments and dependency READMEs written by strangers, and any of them can carry a prompt injection. So `opensecond-vault` takes the same shape:
 
 <div class="diagram">
 
@@ -201,7 +201,7 @@ flowchart TB
         s3["privileged monitor holds the host key"]
         s1 --> s2 --> s3
     end
-    subgraph vault["bayt-vault"]
+    subgraph vault["opensecond-vault"]
         v1["assistant reads untrusted text"]
         v2["BrokerRequest with an os_cap token"]
         v3["broker holds the secret, separate OS user"]
@@ -540,7 +540,7 @@ Sections 2 to 7 protect secrets from the cloud. This section protects them from 
 
 The common setup is a `.env` file or an environment variable. A coding assistant that can run `cat .env` or `curl` can then do anything with the key, including what a prompt injection tells it to. Hardy (1988) called this the <Term id="confused-deputy">confused deputy</Term>: a program with authority, misled by someone without it into using that authority on their behalf.
 
-The older answer, from Dennis and Van Horn (1966), is the <Term id="object-capability">capability</Term>: an unforgeable token that both names a thing and grants a specific right to it, and nothing more. In `bayt-vault` the assistant holds a capability token, and a separate broker holds the key. This is a <Term id="credential-broker">credential broker</Term>.
+The older answer, from Dennis and Van Horn (1966), is the <Term id="object-capability">capability</Term>: an unforgeable token that both names a thing and grants a specific right to it, and nothing more. In `opensecond-vault` the assistant holds a capability token, and a separate broker holds the key. This is a <Term id="credential-broker">credential broker</Term>.
 
 `ProxyToken::from_entropy` turns 32 random bytes into `os_cap_` followed by 52 lowercase Base32 characters, 59 characters in all. A `ProxyLease` stores not the token but its tagged SHA-256 (tag `bayt-vault-proxy-token-v1`), plus the secret it unlocks, a subject, an optional scope, a host allowlist and a half-open time window. A leaked lease file therefore doesn't leak a usable token.
 
@@ -677,11 +677,11 @@ flowchart TB
     subgraph agentside["UID 1000: developer and assistant"]
         asst["coding assistant, holds os_cap only"]
     end
-    subgraph vaultside["UID 991: bayt-vault service user"]
+    subgraph vaultside["UID 991: opensecond-vault service user"]
         broker["broker: prepare_outbound, redact_response"]
         creds["systemd-creds, decrypted only for this service"]
     end
-    asst -->|"BrokerRequest over /run/bayt-vault/broker.sock"| broker
+    asst -->|"BrokerRequest over /run/opensecond-vault/broker.sock"| broker
     creds --> broker
     broker -->|"Authorization injected"| api["api.openai.com"]
     broker -->|"scrubbed body"| asst
@@ -716,7 +716,7 @@ $$
 \text{privilege\_separated} = \text{valid boundary} \land \lnot\,\text{same-UID files} \land \text{vault\_uid} \notin \text{agent UIDs} \land \lnot\,\text{secrets in env} \land \text{broker enforced}.
 $$
 
-The walkthrough audits two machines. The first keeps secrets in `/home/dev/.config/secrets` as UID 1000, runs the assistant as UID 1000, exports secrets into the environment, has no broker and allows core dumps: four findings, `SameUidPlaintextExposure` (Critical), `SecretsInEnvironment` (High), `BrokerNotEnforced` (High) and `CoreDumpsEnabled` (Medium), so `risk=Critical, privilege_separated=false`. The second runs the broker as service user `bayt-vault`, UID 991, with credentials in `/etc/credstore.encrypted` and the socket at `/run/bayt-vault/broker.sock`; the assistant is UID 1000, nothing is in the environment, and core dumps are off: zero findings, `risk=Low, privilege_separated=true`.
+The walkthrough audits two machines. The first keeps secrets in `/home/dev/.config/secrets` as UID 1000, runs the assistant as UID 1000, exports secrets into the environment, has no broker and allows core dumps: four findings, `SameUidPlaintextExposure` (Critical), `SecretsInEnvironment` (High), `BrokerNotEnforced` (High) and `CoreDumpsEnabled` (Medium), so `risk=Critical, privilege_separated=false`. The second runs the broker as service user `opensecond-vault`, UID 991, with credentials in `/etc/credstore.encrypted` and the socket at `/run/opensecond-vault/broker.sock`; the assistant is UID 1000, nothing is in the environment, and core dumps are off: zero findings, `risk=Low, privilege_separated=true`.
 
 <details>
 <summary>Try it: the first machine also lists the assistant as UID 1000, the same as the vault. Why isn't `SiblingAgentSharesVaultUid` among its four findings?</summary>
@@ -763,7 +763,7 @@ Every guarantee above rests on an assumption. This is what breaks each one:
 
 ```rust title="Two-factor key, seal, rotate, wrap to a device, sync, broker, audit (from the README)"
 use std::collections::{BTreeMap, BTreeSet};
-use bayt_vault::{
+use opensecond_vault::{
     Argon2Params, BrokerRequest, CloudSlot, DataEncryptionKey, DeviceId, DeviceSecretKey,
     HostPosture, HttpMethod, InjectionMode, IsolationBoundary, KeyEpoch, LocalWatermarks,
     ProxyLease, ProxyToken, RecoverySecretKey, RiskLevel, SecretBinding, SecretBytes,
@@ -875,8 +875,8 @@ assert_eq!(redact_response(b"echo sk-proj-example-secret-123456 ok", &[&secret])
 // OS privilege-separation posture audit.
 let posture = audit_posture(&HostPosture {
     boundary: IsolationBoundary::LinuxSystemdCreds {
-        service_user: "bayt-vault".to_owned(),
-        socket_path: "/run/bayt-vault/broker.sock".to_owned(),
+        service_user: "opensecond-vault".to_owned(),
+        socket_path: "/run/opensecond-vault/broker.sock".to_owned(),
         creds_dir: "/etc/credstore.encrypted".to_owned(),
     },
     vault_uid: 991,
@@ -891,11 +891,11 @@ assert!(posture.privilege_separated);
 
 From here:
 
-- [The crate](https://github.com/aboudzein/bayt/tree/main/crates/bayt-vault) and the order to read it in
-- [CONCEPTS.md](https://github.com/aboudzein/bayt/blob/main/crates/bayt-vault/docs/CONCEPTS.md): the formal model, the proofs and their limits
-- [ADR-0001](https://github.com/aboudzein/bayt/blob/main/crates/bayt-vault/docs/ADR-0001-envelope-vault-and-broker.md): what was decided, and what it costs
-- [The walkthrough](https://github.com/aboudzein/bayt/blob/main/crates/bayt-vault/examples/walkthrough.rs): every step of the opening case, end to end
-- [The golden vectors](https://github.com/aboudzein/bayt/blob/main/crates/bayt-vault/tests/vectors/golden.json) and [the property laws](https://github.com/aboudzein/bayt/blob/main/crates/bayt-vault/tests/properties.rs)
+- [The crate](https://github.com/opensecond/runtime/tree/main/crates/opensecond-vault) and the order to read it in
+- [CONCEPTS.md](https://github.com/opensecond/runtime/blob/main/crates/opensecond-vault/docs/CONCEPTS.md): the formal model, the proofs and their limits
+- [ADR-0001](https://github.com/opensecond/runtime/blob/main/crates/opensecond-vault/docs/ADR-0001-envelope-vault-and-broker.md): what was decided, and what it costs
+- [The walkthrough](https://github.com/opensecond/runtime/blob/main/crates/opensecond-vault/examples/walkthrough.rs): every step of the opening case, end to end
+- [The golden vectors](https://github.com/opensecond/runtime/blob/main/crates/opensecond-vault/tests/vectors/golden.json) and [the property laws](https://github.com/opensecond/runtime/blob/main/crates/opensecond-vault/tests/properties.rs)
 - [The glossary](../glossary/)
 
 ## References

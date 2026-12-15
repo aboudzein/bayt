@@ -6,7 +6,7 @@ en:
   real_life_example: >-
     `conversation#can_view = viewer - blocked`, where `viewer = this | parent->viewer`. Tariq is a viewer through his team, but he is in `blocked` on `exec-private`, so `can_view` is false there.
   full_explanation: |
-    Zanzibar (Pang and colleagues, 2019, section 2.3) defines each relation by a rewrite expression. `bayt-rebac`'s `RewriteExpr` has its six operators: `This`, the stored tuples; `ComputedUserset(r)`, another relation on the same object; `TupleToUserset(t, c)`, relation `c` on every object reached through relation `t`; and `Union`, `Intersection` and `Exclusion`, the set operations.
+    Zanzibar (Pang and colleagues, 2019, section 2.3) defines each relation by a rewrite expression. `opensecond-rebac`'s `RewriteExpr` has its six operators: `This`, the stored tuples; `ComputedUserset(r)`, another relation on the same object; `TupleToUserset(t, c)`, relation `c` on every object reached through relation `t`; and `Union`, `Intersection` and `Exclusion`, the set operations.
 
     The evaluator never builds the sets. It asks whether one subject is in one set and stops as soon as it knows: a union at its first matching branch, an intersection at its first failing branch, an exclusion at a failed base. The proof records which branches matched.
 
@@ -19,7 +19,7 @@ ar:
   real_life_example: >-
     `conversation#can_view = viewer - blocked`، و`viewer = this | parent->viewer`. طارق مشاهد عبر فريقه، لكنه في `blocked` على `exec-private`، فتكون `can_view` خاطئة هناك.
   full_explanation: |
-    يعرّف Zanzibar (بانغ وزملاؤه، 2019، القسم 2.3) كل علاقة بتعبير إعادة كتابة. و`RewriteExpr` في `bayt-rebac` فيها عوامله الستة: `This` وهي الصفوف المخزّنة، و`ComputedUserset(r)` وهي علاقة أخرى على الشيء نفسه، و`TupleToUserset(t, c)` وهي العلاقة `c` على كل شيء نصل إليه عبر العلاقة `t`، ثم `Union` و`Intersection` و`Exclusion`، وهي عمليات المجموعات.
+    يعرّف Zanzibar (بانغ وزملاؤه، 2019، القسم 2.3) كل علاقة بتعبير إعادة كتابة. و`RewriteExpr` في `opensecond-rebac` فيها عوامله الستة: `This` وهي الصفوف المخزّنة، و`ComputedUserset(r)` وهي علاقة أخرى على الشيء نفسه، و`TupleToUserset(t, c)` وهي العلاقة `c` على كل شيء نصل إليه عبر العلاقة `t`، ثم `Union` و`Intersection` و`Exclusion`، وهي عمليات المجموعات.
 
     لا يبني المقيِّم هذه المجموعات أبدًا. يسأل هل فاعل واحد في مجموعة واحدة، ويتوقف حالما يعرف: الاتحاد عند أول فرع يطابق، والتقاطع عند أول فرع يفشل، والاستبعاد عند أساس فاشل. والبرهان يسجّل أي الفروع طابقت.
 

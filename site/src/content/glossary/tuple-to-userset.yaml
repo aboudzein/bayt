@@ -8,7 +8,7 @@ en:
   full_explanation: |
     `TupleToUserset { tupleset, computed }` reads the current object's tuples under `tupleset`, and for each direct object they point to, evaluates `computed` on that object. It is how one rule expresses inheritance down any hierarchy: folders in folders, rooms in spaces, conversations in spaces in organizations.
 
-    `bayt-rebac` follows only direct subjects in the tupleset, so an arrow can't be routed through a userset, and it skips targets whose type doesn't define `computed`. The proof records the edge it followed as `TupleToUserset(via <tuple> -> #<computed>)`, so an audit can see which parent granted access.
+    `opensecond-rebac` follows only direct subjects in the tupleset, so an arrow can't be routed through a userset, and it skips targets whose type doesn't define `computed`. The proof records the edge it followed as `TupleToUserset(via <tuple> -> #<computed>)`, so an audit can see which parent granted access.
 
     Deep hierarchies cost one node visit per level. A chain deeper than `max_depth`, 32 by default, is refused with `MaxDepthExceeded`, not followed.
 ar:
@@ -21,7 +21,7 @@ ar:
   full_explanation: |
     تقرأ `TupleToUserset { tupleset, computed }` صفوف الشيء الحالي تحت `tupleset`، ولكل شيء مباشر تشير إليه تقيّم `computed` على ذلك الشيء. بهذا تعبّر قاعدة واحدة عن الوراثة في أي تسلسل هرمي: مجلدات داخل مجلدات، وغرف داخل مساحات، ومحادثات داخل مساحات داخل مؤسسات.
 
-    لا تتبع `bayt-rebac` في `tupleset` إلا الفاعلين المباشرين، فلا يمكن تمرير السهم عبر مجموعة مستخدمين، وتتخطى الأهداف التي لا يعرّف نوعها `computed`. ويسجّل البرهان الحافة التي تبعها على صورة `TupleToUserset(via <tuple> -> #<computed>)`، فيرى المدقّق أيّ أمّ منحت الوصول.
+    لا تتبع `opensecond-rebac` في `tupleset` إلا الفاعلين المباشرين، فلا يمكن تمرير السهم عبر مجموعة مستخدمين، وتتخطى الأهداف التي لا يعرّف نوعها `computed`. ويسجّل البرهان الحافة التي تبعها على صورة `TupleToUserset(via <tuple> -> #<computed>)`، فيرى المدقّق أيّ أمّ منحت الوصول.
 
     التسلسل العميق يكلّف زيارة عقدة لكل مستوى. والسلسلة الأعمق من `max_depth`، وهو 32 افتراضيًا، تُرفض بـ `MaxDepthExceeded` ولا تُتبع.
 related: [userset-rewrite, relation-tuple, proof-witness]

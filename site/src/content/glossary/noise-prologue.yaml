@@ -10,7 +10,7 @@ en:
 
     Both sides hash the prologue into the handshake before the first message. It isn't sent, and it isn't secret. But every later key check depends on that hash, so a difference of one byte makes the handshake fail.
 
-    In `bayt-identity` the prologue names the machine, the kind of route and the relay's host, 86 bytes in the example. So a session that began for one machine or through one relay can't be moved to another.
+    In `opensecond-runtime-identity` the prologue names the machine, the kind of route and the relay's host, 86 bytes in the example. So a session that began for one machine or through one relay can't be moved to another.
 ar:
   title: >-
     مقدمة Noise
@@ -23,6 +23,6 @@ ar:
 
     كل طرف يُدخل المقدمة في حساب المصافحة قبل أول رسالة. هي لا تُرسل وليست سرًا، لكن كل فحص بعدها يعتمد عليها، فاختلاف بايت واحد يُفشل المصافحة.
 
-    في `bayt-identity` تذكر المقدمة الجهاز ونوع الطريق وعنوان الخادم الوسيط، أي 86 بايتًا في مثالنا. لذلك لا يمكن نقل جلسة بدأت لجهاز أو عبر وسيط إلى غيره.
+    في `opensecond-runtime-identity` تذكر المقدمة الجهاز ونوع الطريق وعنوان الخادم الوسيط، أي 86 بايتًا في مثالنا. لذلك لا يمكن نقل جلسة بدأت لجهاز أو عبر وسيط إلى غيره.
 related: [cpace-channel-binding, relay]
 modules: [identity]

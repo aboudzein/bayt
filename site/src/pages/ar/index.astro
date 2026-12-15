@@ -12,14 +12,14 @@ const liveModules = (await getCollection('modules', ({ data }) => data.lang === 
 
 const plannedModules = [
   {
-    crateName: 'bayt-sealed',
+    crateName: 'opensecond-sealed',
     description: 'جلسات مشفّرة من الطرف إلى الطرف، وربط الأجهزة برمز قصير، فوق الهويات التي تراها هنا.',
   },
   {
-    crateName: 'bayt-relay',
+    crateName: 'opensecond-relay',
     description: 'الوصول إلى جهاز خلف راوتر البيت عبر خادم وسيط لا يستطيع قراءة ما يمرّ به.',
   },
-  { crateName: 'bayt-acp', description: 'أدوات لتشغيل وكلاء البرمجة عبر بروتوكول ACP (Agent Client Protocol).' },
+  { crateName: 'opensecond-acp', description: 'أدوات لتشغيل وكلاء البرمجة عبر بروتوكول ACP (Agent Client Protocol).' },
 ];
 
 const enUrl = `${SITE_ORIGIN}${withBase('/')}`;
@@ -36,14 +36,14 @@ const arUrl = `${SITE_ORIGIN}${withBase('/ar/')}`;
     <div class="glossary-head-top">
       <h1>
         <span>بيت</span>
-        <span dir="ltr">Bayt</span>
+        <span dir="ltr">OpenSecond Runtime</span>
       </h1>
       <LangSwitch lang="ar" enHref={withBase('/')} arHref={withBase('/ar/')} />
     </div>
     <div class="epigraph">
       <p>
         «بيت» هو أساس الهوية والثقة، ويقف إلى جانب{' '}
-        <a href="https://bunyan.craftnotes.dev/ar/">بُنيان</a> و<a href="https://jisr.craftnotes.dev/ar/">جسر</a>.
+        <a href="https://bunyan.craftnotes.dev/ar/">OpenSecond Cognition</a> و<a href="https://jisr.craftnotes.dev/ar/">جسر</a>.
       </p>
     </div>
     <p>

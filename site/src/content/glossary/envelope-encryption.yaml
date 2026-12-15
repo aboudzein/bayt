@@ -8,7 +8,7 @@ en:
   full_explanation: |
     Envelope encryption uses two layers of keys. A data encryption key (DEK) encrypts one item; a key encryption key (KEK) encrypts, or "wraps", the DEKs. Cloud key-management services use the same pattern, so that the master key never has to touch bulk data.
 
-    In `bayt-vault`, `seal_secret` encrypts the payload under a fresh DEK and wraps the DEK under the KEK, both with XChaCha20-Poly1305 and both with associated data naming the slot. `rewrap_dek` rotates the KEK epoch in constant time per secret: it unwraps the DEK with the old KEK and wraps the same DEK with the new one.
+    In `opensecond-vault`, `seal_secret` encrypts the payload under a fresh DEK and wraps the DEK under the KEK, both with XChaCha20-Poly1305 and both with associated data naming the slot. `rewrap_dek` rotates the KEK epoch in constant time per secret: it unwraps the DEK with the old KEK and wraps the same DEK with the new one.
 
     Because the DEK itself doesn't change on rotation, a device that once learned it can still decrypt the unchanged ciphertext. Locking such a device out needs a new version with a fresh DEK.
 ar:
@@ -21,7 +21,7 @@ ar:
   full_explanation: |
     يستعمل التشفير بالمغلّف طبقتين من المفاتيح. مفتاح تشفير البيانات (DEK) يشفّر عنصرًا واحدًا، ومفتاح تشفير المفاتيح (KEK) يشفّر مفاتيح البيانات، أي «يغلّفها». وتستعمل خدمات إدارة المفاتيح السحابية النمط نفسه، حتى لا يلمس المفتاح الرئيسي البيانات الكبيرة أبدًا.
 
-    في `bayt-vault` تشفّر `seal_secret` الحمولة بمفتاح بيانات جديد، ثم تغلّف هذا المفتاح بمفتاح الخزنة، وكلاهما بخوارزمية XChaCha20-Poly1305 ومع بيانات مرتبطة تسمّي الخانة. وتدوّر `rewrap_dek` حقبة المفتاح بكلفة ثابتة لكل سرّ: تفك تغليف مفتاح البيانات بالمفتاح القديم وتغلّف المفتاح نفسه بالجديد.
+    في `opensecond-vault` تشفّر `seal_secret` الحمولة بمفتاح بيانات جديد، ثم تغلّف هذا المفتاح بمفتاح الخزنة، وكلاهما بخوارزمية XChaCha20-Poly1305 ومع بيانات مرتبطة تسمّي الخانة. وتدوّر `rewrap_dek` حقبة المفتاح بكلفة ثابتة لكل سرّ: تفك تغليف مفتاح البيانات بالمفتاح القديم وتغلّف المفتاح نفسه بالجديد.
 
     ولأن مفتاح البيانات لا يتغير عند التدوير، فالجهاز الذي عرفه مرة يستطيع أن يفك النص المشفّر الذي لم يتغير. وإبعاد جهاز كهذا يحتاج إلى نسخة جديدة بمفتاح بيانات جديد.
 related: [associated-data-binding, two-factor-kdf, device-key-wrapping]

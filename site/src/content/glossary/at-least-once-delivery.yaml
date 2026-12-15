@@ -8,7 +8,7 @@ en:
   full_explanation: |
     Message queues acknowledge a message after the consumer processed it (Kafka commits its offset, AMQP sends a manual `ack`). If the consumer dies first, the message is delivered again. The opposite order, acknowledge then process, is at-most-once: a crash loses the message.
 
-    In `bayt-agent-turn` the acknowledgement is the read cursor `last_seen_msg_id`. It moves to a turn's trigger only when the turn ends with `Replied` or `NoReply`, never when it starts, and never backwards. The proof is by induction: each move from $c_1$ to $t$ comes from a turn whose slice covered every message after a cursor $c_0 \le c_1$ up to $t$. The cost is that agents must tolerate a repeat.
+    In `opensecond-agent-turn` the acknowledgement is the read cursor `last_seen_msg_id`. It moves to a turn's trigger only when the turn ends with `Replied` or `NoReply`, never when it starts, and never backwards. The proof is by induction: each move from $c_1$ to $t$ comes from a turn whose slice covered every message after a cursor $c_0 \le c_1$ up to $t$. The cost is that agents must tolerate a repeat.
 ar:
   title: >-
     التسليم مرة واحدة على الأقل (At-least-once delivery)
@@ -19,6 +19,6 @@ ar:
   full_explanation: |
     طوابير الرسائل تؤكد استلام الرسالة بعد أن يعالجها المستهلك (يثبّت Kafka الإزاحة، ويرسل AMQP تأكيد `ack` يدويًا). فإن مات المستهلك قبل ذلك سُلّمت الرسالة من جديد. والترتيب المعاكس، التأكيد ثم المعالجة، هو «مرة واحدة على الأكثر»: الانهيار يُضيع الرسالة.
 
-    في `bayt-agent-turn` التأكيد هو مؤشر القراءة `last_seen_msg_id`. لا يتحرك إلى رسالة الدور المُطلِقة إلا حين ينتهي الدور بـ`Replied` أو `NoReply`، لا حين يبدأ، ولا يرجع إلى الخلف أبدًا. والبرهان بالاستقراء: كل حركة من $c_1$ إلى $t$ تأتي من دور غطّت شريحته كل رسالة بعد مؤشر $c_0 \le c_1$ حتى $t$. والثمن أن على الوكلاء احتمال رؤية الرسالة مرتين.
+    في `opensecond-agent-turn` التأكيد هو مؤشر القراءة `last_seen_msg_id`. لا يتحرك إلى رسالة الدور المُطلِقة إلا حين ينتهي الدور بـ`Replied` أو `NoReply`، لا حين يبدأ، ولا يرجع إلى الخلف أبدًا. والبرهان بالاستقراء: كل حركة من $c_1$ إلى $t$ تأتي من دور غطّت شريحته كل رسالة بعد مؤشر $c_0 \le c_1$ حتى $t$. والثمن أن على الوكلاء احتمال رؤية الرسالة مرتين.
 related: [unread-delta-slice, idempotency-key, transactional-outbox]
 modules: [agent-turn]

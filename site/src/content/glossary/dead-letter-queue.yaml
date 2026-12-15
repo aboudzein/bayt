@@ -8,7 +8,7 @@ en:
   full_explanation: |
     Unlimited retries turn a permanent failure into an endless loop that hides it. Bounded retries need somewhere to put what is left over; message systems call it a dead-letter queue.
 
-    `bayt-durable` has two. When an expired lease has no attempts left, `reconcile` moves the item to `Failed { terminal: true }` and enqueues an outbox alert whose ID and idempotency key are derived from the work ID and the expired fence with SHA-256 (tag `bayt-durable-dlq-id-v1`), so a second pass can't create a second alert. And an outbox entry that stays unacknowledged for `max_outbox_attempts` deliveries becomes `DeadLettered`.
+    `opensecond-durable` has two. When an expired lease has no attempts left, `reconcile` moves the item to `Failed { terminal: true }` and enqueues an outbox alert whose ID and idempotency key are derived from the work ID and the expired fence with SHA-256 (tag `bayt-durable-dlq-id-v1`), so a second pass can't create a second alert. And an outbox entry that stays unacknowledged for `max_outbox_attempts` deliveries becomes `DeadLettered`.
 ar:
   title: >-
     قائمة الرسائل الميتة (Dead-letter queue)
@@ -19,6 +19,6 @@ ar:
   full_explanation: |
     المحاولات غير المحدودة تحوّل الفشل الدائم إلى حلقة لا تنتهي تخفيه. والمحاولات المحدودة تحتاج مكانًا لما يتبقى، وأنظمة الرسائل تسميه قائمة الرسائل الميتة.
 
-    في `bayt-durable` نوعان منها. حين لا تبقى محاولات لعقد منتهٍ، تنقل `reconcile` البند إلى `Failed { terminal: true }` وتضيف تنبيهًا إلى صندوق الصادر، معرّفه ومفتاح عدم تكراره مشتقان من معرّف العمل والسياج المنتهي بخوارزمية SHA-256 (الوسم `bayt-durable-dlq-id-v1`)، فلا تستطيع دورة ثانية إنشاء تنبيه ثانٍ. والبند الصادر الذي يبقى بلا تأكيد بعد `max_outbox_attempts` محاولة توصيل يصير `DeadLettered`.
+    في `opensecond-durable` نوعان منها. حين لا تبقى محاولات لعقد منتهٍ، تنقل `reconcile` البند إلى `Failed { terminal: true }` وتضيف تنبيهًا إلى صندوق الصادر، معرّفه ومفتاح عدم تكراره مشتقان من معرّف العمل والسياج المنتهي بخوارزمية SHA-256 (الوسم `bayt-durable-dlq-id-v1`)، فلا تستطيع دورة ثانية إنشاء تنبيه ثانٍ. والبند الصادر الذي يبقى بلا تأكيد بعد `max_outbox_attempts` محاولة توصيل يصير `DeadLettered`.
 related: [deterministic-backoff, transactional-outbox, level-triggered-reconciliation]
 modules: [durable]

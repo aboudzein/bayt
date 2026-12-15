@@ -6,7 +6,7 @@ en:
   real_life_example: >-
     The assistant answers `#launch` on `per_channel(launch, assistant)`. The critic, which opted in to one session across public channels, answers there on `per_agent(team, critic)`. Work inside a Task always runs on `task(<task>, <agent>)`.
   full_explanation: |
-    `bayt-agent-turn` has three kinds of lane. `per_channel` is keyed by the conversation and the agent, and is the default for every channel; a thread without guests uses its parent channel's. `per_agent` is keyed by the space and the agent, and is honoured only in a public channel without guests. `task` is keyed by the task's conversation and the agent, and is always used for task work.
+    `opensecond-agent-turn` has three kinds of lane. `per_channel` is keyed by the conversation and the agent, and is the default for every channel; a thread without guests uses its parent channel's. `per_agent` is keyed by the space and the agent, and is honoured only in a public channel without guests. `task` is keyed by the task's conversation and the agent, and is always used for task work.
 
     The lane is worked out again for every message from the conversation's kind, visibility and guests, and never stored. So a channel that turns private, or a thread that gains a guest, stops sharing a session on its next message, with no change to the roster. Every lane key contains the agent, so different agents never wait for each other.
 ar:
@@ -17,7 +17,7 @@ ar:
   real_life_example: >-
     يجيب المساعد في `#launch` على `per_channel(launch, assistant)`. والناقد، الذي اختار جلسة واحدة عبر القنوات العامة، يجيب هناك على `per_agent(team, critic)`. والعمل داخل مهمة يجري دائمًا على `task(<task>, <agent>)`.
   full_explanation: |
-    في `bayt-agent-turn` ثلاثة أنواع من المسارات. `per_channel` مفتاحه المحادثة والوكيل، وهو الافتراضي لكل قناة؛ وسلسلة الردود التي بلا ضيوف تستعمل مسار قناتها الأم. و`per_agent` مفتاحه المساحة والوكيل، ولا يُعمل به إلا في قناة عامة بلا ضيوف. و`task` مفتاحه محادثة المهمة والوكيل، ويُستعمل دائمًا لعمل المهام.
+    في `opensecond-agent-turn` ثلاثة أنواع من المسارات. `per_channel` مفتاحه المحادثة والوكيل، وهو الافتراضي لكل قناة؛ وسلسلة الردود التي بلا ضيوف تستعمل مسار قناتها الأم. و`per_agent` مفتاحه المساحة والوكيل، ولا يُعمل به إلا في قناة عامة بلا ضيوف. و`task` مفتاحه محادثة المهمة والوكيل، ويُستعمل دائمًا لعمل المهام.
 
     يُحسب المسار من جديد مع كل رسالة من نوع المحادثة وظهورها وضيوفها، ولا يُخزَّن. فالقناة التي تصير خاصة، أو السلسلة التي يدخلها ضيف، تتوقف عن مشاركة الجلسة من رسالتها التالية، دون أي تعديل في قائمة الوكلاء. وكل مفتاح مسار يتضمن الوكيل، فلا ينتظر وكيلٌ وكيلًا آخر أبدًا.
 related: [audience-containment, single-flight-lane, thread-guest]

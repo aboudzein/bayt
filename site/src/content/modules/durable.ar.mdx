@@ -1,10 +1,10 @@
 ---
 title: "عمل ينجو من الانهيار: عقود تنتهي، وأسيجة، واستعادة مستثارة بالمستوى"
-crateName: "bayt-durable"
+crateName: "opensecond-durable"
 description: "كيف ينجو العمل الطويل من الانهيار وإعادة التشغيل والعمّال المتوقفين دون أي إدخال أو إخراج: عقود تنتهي، وأسيجة تصدّ الكاتب الميت-الحي، وحالات نهائية لا رجعة فيها، ونقاط حفظ مسلسلة بالبصمات، وصندوق صادر لا يكرر، واستعادة مستثارة بالمستوى."
 date: 2026-12-13
 status: "live"
-repoPath: "crates/bayt-durable"
+repoPath: "crates/opensecond-durable"
 lang: "ar"
 ---
 
@@ -14,7 +14,7 @@ import Term from '../../components/Term.astro';
 
 ثم يستيقظ العامل الأول. لا يعرف أن نصف دقيقة قد مضى. ما زال يظن أنه يملك المهمة، فيرسل نتيجته هو. أي النتيجتين تفوز؟ ورسالة «انتهت المهمة»: هل أُرسلت مرة، أو مرتين، أو لم تُرسل أصلًا، والخادم أُعيد تشغيله في المنتصف؟
 
-`bayt-durable` حزمة Rust صغيرة تجيب عن هذه الأسئلة دون أي إدخال أو إخراج من عندها. كل وحدة عمل قيمة اسمها `WorkItem`، وكل تغيير عليها تفحصه دالة نقية تأخذ الوقت وسيطًا. مرّر المؤشر فوق أي كلمة تحتها نقاط، أو المسها على الهاتف، ليظهر لك شرح قصير.
+`opensecond-durable` حزمة Rust صغيرة تجيب عن هذه الأسئلة دون أي إدخال أو إخراج من عندها. كل وحدة عمل قيمة اسمها `WorkItem`، وكل تغيير عليها تفحصه دالة نقية تأخذ الوقت وسيطًا. مرّر المؤشر فوق أي كلمة تحتها نقاط، أو المسها على الهاتف، ليظهر لك شرح قصير.
 
 ## نبدأ بحالة حقيقية
 
@@ -105,7 +105,7 @@ zombie outbox     -> Err(Lease(StaleFence { presented: FenceToken(1), current: F
 بصمة SHA-256 لهذه البايتات الـ131 هي `1e6b7bd5d608fb9358454eedb07e166e3cdcd2c6bc1df87abc4aa55cb3b6e96d`. ونقطة الحفظ 2 طولها 180 بايتًا: حقل البصمة السابقة فيها `01` تتبعه تلك البايتات الـ32، وملخصها `verified artifact after failover` طوله 32 بايتًا. لتطبع كل قيمة في هذه الحالة بنفسك:
 
 ```sh
-cargo run -p bayt-durable --example walkthrough
+cargo run -p opensecond-durable --example walkthrough
 ```
 
 </details>
@@ -144,7 +144,7 @@ flowchart TB
     clock["برنامجك: الوقت now بالثواني"]
     store["برنامجك: اللقطة المحفوظة"]
     workers["العمّال: استلام، تجديد، نقطة حفظ، إنهاء"]
-    core["دوال نقية في bayt-durable: فحوص وخطط"]
+    core["دوال نقية في opensecond-durable: فحوص وخطط"]
     plan["الخطة ReconcilePlan: قائمة خطوات"]
     host["برنامجك: يحفظ دفعة واحدة، ويرسل الرسائل"]
     clock --> core
@@ -167,7 +167,7 @@ flowchart TB
 
 اقترح غراي وشيريتون (1989) صفقة أفضل لذاكرات الملفات المؤقتة: <Term id="time-bounded-lease" lang="ar">عقد إيجار</Term>، أي قفل له وقت انتهاء. يعمل الحامل حتى ينتهي العقد، ويستطيع تجديده ما دام حيًا. وإذا مات الحامل فلا حاجة لاكتشاف موته. يمضي الوقت، وينتهي العقد، ويعود المورد حرًا.
 
-في `bayt-durable` يكون `Lease` ساريًا على مجال نصف مفتوح:
+في `opensecond-durable` يكون `Lease` ساريًا على مجال نصف مفتوح:
 
 $$
 \text{active}(\ell, t) \iff \ell.\text{acquired\_at} \le t < \ell.\text{expires\_at}, \qquad \ell.\text{expires\_at} = t_{\text{acquire}} + \text{ttl}.
@@ -323,7 +323,7 @@ stateDiagram-v2
 
 تسمح `can_transition(from, to)` بهذه الأسهم بالضبط. وثلاث حالات نهائية: `Completed` و`Canceled` و`Failed` مع `terminal: true`. لا يخرج منها شيء.
 
-**الادعاء (عدم الرجوع عن الحالة النهائية).** حين يصير بند العمل نهائيًا، لا توجد سلسلة استدعاءات في `bayt-durable` تغيّر حالته.
+**الادعاء (عدم الرجوع عن الحالة النهائية).** حين يصير بند العمل نهائيًا، لا توجد سلسلة استدعاءات في `opensecond-durable` تغيّر حالته.
 
 **مخطط البرهان.** تعيد `can_transition` القيمة `false` كلما كان `from.is_terminal()`، وتحوّل `check_transition` ذلك إلى `TransitionError::TerminalState`. وكل دالة تغيّر الحالة تستدعي `check_transition` أو تفحص `is_terminal` أولًا: الدوال المحمية بالسياج عبر `verify_active_holder`، و`acquire_lease` و`cancel_unleased_work` و`resume_work` و`requeue_failed` مباشرة. ولا تصدر `reconcile` أي تغيير حالة لبند نهائي، وكل ما قد تصدره له هو إزالته من قائمة التركيز، وهذا لا يمس البند. ∎
 
@@ -646,7 +646,7 @@ flowchart TB
 
 فقد يبلّغ المرور الثاني عن التعطّلات مرة أخرى، وهذا هو المقصود، لكن لا يبقى له شيء يغيّره. ∎
 
-هذه هي <Term id="idempotent-reconciliation" lang="ar">المطابقة المتكررة بلا أثر</Term> نفسها التي تستعملها `bayt-install` للأجهزة، مطبقة على العمل. ويختم المثال العملي بها: بعد التأكيد تكون الخطة عند $T_0 + 79$ فارغة، و`has_mutations=false`. ويفحصها اختبار الخصائص `law_5_level_triggered_reconciliation_idempotence` لما يصل إلى 7 بنود عمل عشوائية في كل الحالات، وإلى 5 بنود صادرة في كل الحالات، مع قوائم تركيز عشوائية وسياسات عشوائية.
+هذه هي <Term id="idempotent-reconciliation" lang="ar">المطابقة المتكررة بلا أثر</Term> نفسها التي تستعملها `opensecond-install` للأجهزة، مطبقة على العمل. ويختم المثال العملي بها: بعد التأكيد تكون الخطة عند $T_0 + 79$ فارغة، و`has_mutations=false`. ويفحصها اختبار الخصائص `law_5_level_triggered_reconciliation_idempotence` لما يصل إلى 7 بنود عمل عشوائية في كل الحالات، وإلى 5 بنود صادرة في كل الحالات، مع قوائم تركيز عشوائية وسياسات عشوائية.
 
 <details>
 <summary>مثال محلول: إعادة التشغيل، خطوة خطوة</summary>
@@ -702,7 +702,7 @@ deliveries=1, pruned_focus=1, active_focus_len=0
 ## استخدمها
 
 ```rust title="استلام، انهيار، استعادة، صدّ العامل الميت-الحي، إنهاء، استقرار (من README)"
-use bayt_durable::{
+use opensecond_durable::{
     CheckpointLog, ContentDigest, DurableSnapshot, FenceToken, HolderId, IdempotencyKey,
     LeaseConfig, LeaseId, OutboxId, OutboxRequest, ReconcilePolicy, WorkId, WorkItem,
     acquire_lease, apply_plan, complete_work, reconcile,
@@ -799,11 +799,11 @@ assert!(log.verify_chain().is_ok());
 
 ومن هنا:
 
-- [الحزمة](https://github.com/aboudzein/bayt/tree/main/crates/bayt-durable) وترتيب قراءتها
-- [CONCEPTS.md](https://github.com/aboudzein/bayt/blob/main/crates/bayt-durable/docs/CONCEPTS.md): النموذج الرسمي، والبراهين وحدودها
-- [ADR-0001](https://github.com/aboudzein/bayt/blob/main/crates/bayt-durable/docs/ADR-0001-durable-work-leases.md): ما تقرر، وما كلّفه
-- [المثال العملي](https://github.com/aboudzein/bayt/blob/main/crates/bayt-durable/examples/walkthrough.rs): كل خطوة من الحالة الافتتاحية، من أولها إلى آخرها
-- [المتجهات الذهبية](https://github.com/aboudzein/bayt/blob/main/crates/bayt-durable/tests/vectors/golden.json) و[قوانين الخصائص](https://github.com/aboudzein/bayt/blob/main/crates/bayt-durable/tests/properties.rs)
+- [الحزمة](https://github.com/opensecond/runtime/tree/main/crates/opensecond-durable) وترتيب قراءتها
+- [CONCEPTS.md](https://github.com/opensecond/runtime/blob/main/crates/opensecond-durable/docs/CONCEPTS.md): النموذج الرسمي، والبراهين وحدودها
+- [ADR-0001](https://github.com/opensecond/runtime/blob/main/crates/opensecond-durable/docs/ADR-0001-durable-work-leases.md): ما تقرر، وما كلّفه
+- [المثال العملي](https://github.com/opensecond/runtime/blob/main/crates/opensecond-durable/examples/walkthrough.rs): كل خطوة من الحالة الافتتاحية، من أولها إلى آخرها
+- [المتجهات الذهبية](https://github.com/opensecond/runtime/blob/main/crates/opensecond-durable/tests/vectors/golden.json) و[قوانين الخصائص](https://github.com/opensecond/runtime/blob/main/crates/opensecond-durable/tests/properties.rs)
 - [المصطلحات](../glossary/)
 
 ## المراجع

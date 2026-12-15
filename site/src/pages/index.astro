@@ -12,15 +12,15 @@ const liveModules = (await getCollection('modules', ({ data }) => data.lang === 
 
 const plannedModules = [
   {
-    crateName: 'bayt-sealed',
+    crateName: 'opensecond-sealed',
     description: 'End-to-end encrypted sessions and pairing (Noise and CPace) over the identities above.',
   },
   {
-    crateName: 'bayt-relay',
+    crateName: 'opensecond-relay',
     description: 'Reaching a machine behind a home router through a relay that can’t read what it carries.',
   },
   {
-    crateName: 'bayt-acp',
+    crateName: 'opensecond-acp',
     description: 'Harness primitives for driving coding agents over the Agent Client Protocol.',
   },
 ];
@@ -32,14 +32,14 @@ const arUrl = `${SITE_ORIGIN}${withBase('/ar/')}`;
 <Base alternates={{ en: enUrl, ar: arUrl }}>
   <section class="intro">
     <div class="glossary-head-top">
-      <h1>Bayt</h1>
+      <h1>OpenSecond Runtime</h1>
       <LangSwitch lang="en" enHref={withBase('/')} arHref={withBase('/ar/')} />
     </div>
     <div class="epigraph">
       <p>
-        <em>Bayt</em> means a house: the standalone identity, trust and systems foundation alongside{' '}
-        <a href="https://bunyan.craftnotes.dev/">Bunyan</a>, the structure, and{' '}
-        <a href="https://jisr.craftnotes.dev/">Jisr</a>, the bridge.
+        <em>OpenSecond Runtime</em> means a house: the standalone identity, trust and systems foundation alongside{' '}
+        <a href="https://bunyan.craftnotes.dev/">OpenSecond Cognition</a>, the structure, and{' '}
+        <a href="https://jisr.craftnotes.dev/">OpenSecond Connectors</a>, the bridge.
       </p>
     </div>
     <p>
@@ -104,7 +104,7 @@ const arUrl = `${SITE_ORIGIN}${withBase('/ar/')}`;
   </section>
 
   <section>
-    <h2 class="section-title">How to read a Bayt crate</h2>
+    <h2 class="section-title">How to read a OpenSecond Runtime crate</h2>
     <ol class="reading-steps">
       <li>Read its explainer here. It starts with a real case, byte by byte, before any theory.</li>
       <li>
@@ -112,19 +112,19 @@ const arUrl = `${SITE_ORIGIN}${withBase('/ar/')}`;
       </li>
       <li>Follow the reading order at the top of <code>src/lib.rs</code>.</li>
       <li>
-        Run its walkthrough. <code>cargo run -p bayt-identity --example walkthrough</code> prints every byte it signs;{' '}
-        <code>cargo run -p bayt-install --example walkthrough</code> installs, migrates and removes an app in memory;{' '}
-        <code>cargo run -p bayt-capability --example walkthrough</code> traces a hidden-character spoof, a one-time
+        Run its walkthrough. <code>cargo run -p opensecond-runtime-identity --example walkthrough</code> prints every byte it signs;{' '}
+        <code>cargo run -p opensecond-install --example walkthrough</code> installs, migrates and removes an app in memory;{' '}
+        <code>cargo run -p opensecond-capability --example walkthrough</code> traces a hidden-character spoof, a one-time
         approval, a spend cap and a revocation;{' '}
-        <code>cargo run -p bayt-durable --example walkthrough</code> crashes a worker, fences out its zombie write and
+        <code>cargo run -p opensecond-durable --example walkthrough</code> crashes a worker, fences out its zombie write and
         redelivers a wake after a restart;{' '}
-        <code>cargo run -p bayt-vault --example walkthrough</code> seals an API key, stops a cloud slot swap and
+        <code>cargo run -p opensecond-vault --example walkthrough</code> seals an API key, stops a cloud slot swap and
         rollback, wraps the vault key to a second device and keeps the key away from a prompt-injected assistant;{' '}
-        <code>cargo run -p bayt-rebac --example walkthrough</code> proves who may read a team chat conversation,
+        <code>cargo run -p opensecond-rebac --example walkthrough</code> proves who may read a team chat conversation,
         redeems a one-time share link, refuses a stale replica after a kick and checks who may approve a deploy;{' '}
-        <code>cargo run -p bayt-fleet --example walkthrough</code> judges a wired and a Wi-Fi machine after the same
+        <code>cargo run -p opensecond-fleet --example walkthrough</code> judges a wired and a Wi-Fi machine after the same
         silence, absorbs a CPU burst, drains a laptop, places a GPU job and hands a lost machine's jobs to recovery;{' '}
-        <code>cargo run -p bayt-agent-turn --example walkthrough</code> routes one channel's messages between three
+        <code>cargo run -p opensecond-agent-turn --example walkthrough</code> routes one channel's messages between three
         agents, queues a busy lane, replays a failed turn, lets a guest into a thread and pauses an agent loop at hop 3.
       </li>
     </ol>

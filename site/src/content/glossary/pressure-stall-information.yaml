@@ -8,7 +8,7 @@ en:
   full_explanation: |
     Johannes Weiner added PSI to Linux 4.20 in 2018. The kernel exposes `/proc/pressure/cpu`, `/proc/pressure/memory` and `/proc/pressure/io`, each giving the share of recent time in which some (or all) runnable tasks were delayed by lack of that resource. Utilization says a resource is busy; pressure says work is suffering because of it.
 
-    The runner reads PSI and reports `cpu_psi`, `mem_psi` and `io_psi` as ratios in `[0, 1]`. `bayt-fleet` smooths them with the same EWMA as other signals and gives each its own hysteresis band: enter at 0.25, 0.20 and 0.30, recover at 0.10, 0.08 and 0.12. Placement also uses the largest of the three in its score.
+    The runner reads PSI and reports `cpu_psi`, `mem_psi` and `io_psi` as ratios in `[0, 1]`. `opensecond-fleet` smooths them with the same EWMA as other signals and gives each its own hysteresis band: enter at 0.25, 0.20 and 0.30, recover at 0.10, 0.08 and 0.12. Placement also uses the largest of the three in its score.
 ar:
   title: >-
     معلومات انتظار الضغط (Pressure stall information)
@@ -19,6 +19,6 @@ ar:
   full_explanation: |
     أضاف يوهانس فاينر PSI إلى لينكس 4.20 عام 2018. يعرض النواة الملفات `/proc/pressure/cpu` و`/proc/pressure/memory` و`/proc/pressure/io`، وكل منها يعطي نسبة الوقت الأخير الذي تأخرت فيه بعض المهام الجاهزة (أو كلها) لنقص ذلك المورد. الاستخدام يقول إن المورد مشغول؛ والضغط يقول إن العمل يتضرر بسببه.
 
-    يقرأ المشغّل PSI ويرسل `cpu_psi` و`mem_psi` و`io_psi` نسبًا في `[0, 1]`. وتنعّمها `bayt-fleet` بالمتوسط الأسي نفسه الذي تنعّم به باقي الإشارات، وتعطي كلًا منها نطاق تخلّف خاصًا: الدخول عند 0.25 و0.20 و0.30، والتعافي عند 0.10 و0.08 و0.12. ويستعمل التوزيع كذلك أكبر الثلاثة في حساب الدرجة.
+    يقرأ المشغّل PSI ويرسل `cpu_psi` و`mem_psi` و`io_psi` نسبًا في `[0, 1]`. وتنعّمها `opensecond-fleet` بالمتوسط الأسي نفسه الذي تنعّم به باقي الإشارات، وتعطي كلًا منها نطاق تخلّف خاصًا: الدخول عند 0.25 و0.20 و0.30، والتعافي عند 0.10 و0.08 و0.12. ويستعمل التوزيع كذلك أكبر الثلاثة في حساب الدرجة.
 related: [exponential-moving-average, schmitt-trigger-hysteresis]
 modules: [fleet]

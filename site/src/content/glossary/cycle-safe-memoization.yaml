@@ -4,11 +4,11 @@ en:
   short_intuition: >-
     Remember answers you've already worked out, but never one that was cut short by a loop, because that answer is only true from where you were standing.
   real_life_example: >-
-    `g1` contains `g2` and `g3`, `g2` contains `g1`, Alice is in `g3`, and the block list is `g2`. A memo that caches "Alice isn't in `g2`" from inside the loop lets her in; `bayt-rebac` doesn't cache it, re-checks `g2`, and denies her.
+    `g1` contains `g2` and `g3`, `g2` contains `g1`, Alice is in `g3`, and the block list is `g2`. A memo that caches "Alice isn't in `g2`" from inside the loop lets her in; `opensecond-rebac` doesn't cache it, re-checks `g2`, and denies her.
   full_explanation: |
     Michie (1968) called a function that remembers its results a memo function. Graph evaluation needs one: a ladder of k diamonds costs 2^(k+2) − 3 node visits without a memo and 4k + 1 with it.
 
-    Loops complicate it. The evaluator cuts a loop by treating a pair `(object, relation)` already on the current path as "not proved here". An answer computed beneath such a cut depends on the path, so caching it can poison a later visit from elsewhere, and with an `Exclusion` that can fail open. `bayt-rebac` caches a result only when no cut happened beneath it (`!hit_cycle`), which keeps the sharing for acyclic parts and stays correct around loops.
+    Loops complicate it. The evaluator cuts a loop by treating a pair `(object, relation)` already on the current path as "not proved here". An answer computed beneath such a cut depends on the path, so caching it can poison a later visit from elsewhere, and with an `Exclusion` that can fail open. `opensecond-rebac` caches a result only when no cut happened beneath it (`!hit_cycle`), which keeps the sharing for acyclic parts and stays correct around loops.
 
     A cache hit still counts against `max_nodes`, so a graph built to share nodes can't stretch the budget.
 ar:
@@ -17,11 +17,11 @@ ar:
   short_intuition: >-
     تذكّر الأجوبة التي حسبتها من قبل، لكن لا تتذكّر أبدًا جوابًا قطعته حلقة، لأن ذلك الجواب صحيح فقط من الموضع الذي كنت فيه.
   real_life_example: >-
-    `g1` تحوي `g2` و`g3`، و`g2` تحوي `g1`، وأليس في `g3`، وقائمة الحظر هي `g2`. الذاكرة التي تخزّن «أليس ليست في `g2`» من داخل الحلقة تُدخلها، أما `bayt-rebac` فلا تخزّنه، وتعيد فحص `g2`، وترفضها.
+    `g1` تحوي `g2` و`g3`، و`g2` تحوي `g1`، وأليس في `g3`، وقائمة الحظر هي `g2`. الذاكرة التي تخزّن «أليس ليست في `g2`» من داخل الحلقة تُدخلها، أما `opensecond-rebac` فلا تخزّنه، وتعيد فحص `g2`، وترفضها.
   full_explanation: |
     سمّى ميتشي (1968) الدالة التي تتذكّر نتائجها «دالة مذكّرة». وتقييم الرسوم البيانية يحتاج واحدة: سُلّم فيه k من المعيّنات يكلّف 2^(k+2) − 3 زيارة عقدة دون ذاكرة، و4k + 1 معها.
 
-    الحلقات تعقّد الأمر. يقطع المقيِّم الحلقة بأن يعامل الزوج `(object, relation)` الموجود أصلًا في المسار الحالي على أنه «غير مُثبت هنا». والجواب المحسوب تحت قطع كهذا يتوقف على المسار، فتخزينه قد يسمّم زيارة لاحقة من موضع آخر، ومع `Exclusion` قد يفتح الباب لمن لا يحق له. لذلك لا تخزّن `bayt-rebac` نتيجة إلا إن لم يحدث تحتها أي قطع (`!hit_cycle`)، فتحتفظ بالمشاركة في الأجزاء الخالية من الحلقات وتبقى صحيحة حولها.
+    الحلقات تعقّد الأمر. يقطع المقيِّم الحلقة بأن يعامل الزوج `(object, relation)` الموجود أصلًا في المسار الحالي على أنه «غير مُثبت هنا». والجواب المحسوب تحت قطع كهذا يتوقف على المسار، فتخزينه قد يسمّم زيارة لاحقة من موضع آخر، ومع `Exclusion` قد يفتح الباب لمن لا يحق له. لذلك لا تخزّن `opensecond-rebac` نتيجة إلا إن لم يحدث تحتها أي قطع (`!hit_cycle`)، فتحتفظ بالمشاركة في الأجزاء الخالية من الحلقات وتبقى صحيحة حولها.
 
     والإصابة في الذاكرة تُحسب أيضًا من `max_nodes`، فلا يستطيع رسم مبني لمشاركة العقد أن يمطّ الميزانية.
 related: [userset-rewrite, proof-witness, property-based-testing]

@@ -10,7 +10,7 @@ en:
 
     Every case can then be tested, including the ones that are hard to cause on a real network: a replayed answer, a clock that is a day wrong. The same code fits a phone, a server and a relay, whatever network library each uses.
 
-    `bayt-identity` makes one exception, and it is visible: the functions named `generate` ask the operating system for random bytes.
+    `opensecond-runtime-identity` makes one exception, and it is visible: the functions named `generate` ask the operating system for random bytes.
 ar:
   title: >-
     كود بلا إدخال وإخراج (Sans-I/O)
@@ -23,6 +23,6 @@ ar:
 
     هكذا يمكن اختبار كل الحالات، حتى التي يصعب صنعها على شبكة حقيقية: جواب معاد، أو ساعة متأخرة يومًا. والكود نفسه يعمل في الهاتف والخادم والوسيط، مهما كانت مكتبة الشبكة.
 
-    في `bayt-identity` استثناء واحد واضح: الدوال التي اسمها `generate` تطلب بايتات عشوائية من نظام التشغيل.
+    في `opensecond-runtime-identity` استثناء واحد واضح: الدوال التي اسمها `generate` تطلب بايتات عشوائية من نظام التشغيل.
 related: [nonce, replay-resistance]
 modules: [identity, install, capability, durable, vault, rebac, fleet, agent-turn]

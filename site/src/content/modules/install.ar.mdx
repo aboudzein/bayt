@@ -1,10 +1,10 @@
 ---
 title: "ثبّت، رقِّ، انسَ: دورة حياة تثبيت يمكن إثباتها"
-crateName: "bayt-install"
+crateName: "opensecond-install"
 description: "كيف تُثبَّت خدمة محلية وتُفحص وتُرحَّل وتُزال دون انحراف: ثلاث طبقات، وخدمة مشرفة واحدة، وإيصال بكل بايت كُتب، وترحيل يستطيع التراجع عن نفسه، وإزالة تحتفظ بمفاتيحك."
 date: 2026-12-12
 status: "live"
-repoPath: "crates/bayt-install"
+repoPath: "crates/opensecond-install"
 lang: "ar"
 ---
 
@@ -12,7 +12,7 @@ import Term from '../../components/Term.astro';
 
 تثبّت برنامجًا صغيرًا يعمل في الخلفية بسكربت Shell. وبعد سنة وأربع ترقيات، تبدأ منه نسختان عند تسجيل الدخول، ومؤقّت مساعد يشغّل ملفًا لم يعد موجودًا، وإضافة المتصفح لا تجد برنامجها لأن ملف التعريف ما زال يشير إلى مسار السنة الماضية، وسكربت الترقية الذي توشك أن تشغّله يبدأ بـ `rm -rf`. وفي مكان ما من ذلك المجلد يوجد المفتاح الخاص الذي يجعل هذا الجهاز هو *هذا الجهاز*.
 
-لم يكن أي من هذه السكربتات خاطئًا حين شُغّل. كل واحد كان أمرًا، وصار الجهاز مجموع كل الأوامر التي نُفّذت عليه. `bayt-install` حزمة بلغة Rust تستبدل هذا التاريخ بوصف: ما الذي يجب أن يكون موجودًا، يُكتب مرة واحدة، ويُقارن بما هو موجود *فعلًا* في كل مرة. مرّر المؤشر فوق أي كلمة تحتها نقاط، أو المسها على الهاتف، ليظهر لك شرح قصير.
+لم يكن أي من هذه السكربتات خاطئًا حين شُغّل. كل واحد كان أمرًا، وصار الجهاز مجموع كل الأوامر التي نُفّذت عليه. `opensecond-install` حزمة بلغة Rust تستبدل هذا التاريخ بوصف: ما الذي يجب أن يكون موجودًا، يُكتب مرة واحدة، ويُقارن بما هو موجود *فعلًا* في كل مرة. مرّر المؤشر فوق أي كلمة تحتها نقاط، أو المسها على الهاتف، ليظهر لك شرح قصير.
 
 ## نبدأ بحالة حقيقية
 
@@ -108,7 +108,7 @@ WriteFile          state/opensecond/install-receipt.json            e476326946d5
 الملف الكامل فيه أيضًا ملف الخدمة، وشريحة الموارد، ومعالج الروابط، وملفا المتصفحين، والخدمة، وتسجيلا المتصفحين. ولا يقع أي عنصر منه تحت `data_dir`. كل ما سبق يعمل في الذاكرة، على جهاز وهمي. لترى كل هذا عندك:
 
 ```sh
-cargo run -p bayt-install --example walkthrough
+cargo run -p opensecond-install --example walkthrough
 ```
 
 </details>
@@ -139,7 +139,7 @@ flowchart TB
 
 </div>
 
-كل دالة في هذه الصورة نقية. الدوال `reconcile` و`doctor` و`plan_migration` و`plan_uninstall` *تقرأ* الجهاز فقط، عبر الواجهة `HostView`، وتعيد بيانات. لا يتغير شيء حتى يسلّم برنامجك الخطوات إلى `apply_plan`. الحزمة مكتوبة بأسلوب <Term id="sans-io-crypto" lang="ar">Sans-I/O</Term> بالمعنى نفسه الذي في `bayt-identity`: المستدعي يعطيها الوقت رقمًا بالثواني، ويختار الجهاز الذي ستعمل عليه.
+كل دالة في هذه الصورة نقية. الدوال `reconcile` و`doctor` و`plan_migration` و`plan_uninstall` *تقرأ* الجهاز فقط، عبر الواجهة `HostView`، وتعيد بيانات. لا يتغير شيء حتى يسلّم برنامجك الخطوات إلى `apply_plan`. الحزمة مكتوبة بأسلوب <Term id="sans-io-crypto" lang="ar">Sans-I/O</Term> بالمعنى نفسه الذي في `opensecond-runtime-identity`: المستدعي يعطيها الوقت رقمًا بالثواني، ويختار الجهاز الذي ستعمل عليه.
 
 <div class="diagram">
 
@@ -147,7 +147,7 @@ flowchart TB
 flowchart TB
     clock["برنامجك: الوقت بالثواني"]
     host["برنامجك: FakeHost أو OsHost"]
-    pure["bayt-install: تخطط بلا إدخال وإخراج"]
+    pure["opensecond-install: تخطط بلا إدخال وإخراج"]
     acts["قائمة خطوات Action"]
     run["برنامجك: apply_plan"]
     clock --> pure
@@ -778,7 +778,7 @@ $$
 
 ```rust title="ثبّت، افحص، أزل"
 use std::collections::BTreeMap;
-use bayt_install::{
+use opensecond_install::{
     AppId, AppSpec, BinaryPlane, FakeHost, FileContent, FileMode, HooksPlane, HostPath,
     HostView as _, ManagedExecutable, Platform, RestartPolicy, ServiceSpec, StatePlane,
     UninstallMode, WindowsServiceMode, apply_plan, doctor, plan_uninstall_from_path, reconcile,
@@ -844,9 +844,9 @@ assert!(host.read_file(&key)?.is_some());                     // the key survive
 
 ومن هنا (بالإنجليزية):
 
-- [كود الحزمة](https://github.com/aboudzein/bayt/tree/main/crates/bayt-install) والترتيب المقترح لقراءته
-- [CONCEPTS.md](https://github.com/aboudzein/bayt/blob/main/crates/bayt-install/docs/CONCEPTS.md): الثوابت، ولماذا تصح، وحدودها
-- [ADR-0001](https://github.com/aboudzein/bayt/blob/main/crates/bayt-install/docs/ADR-0001-declarative-host-lifecycle.md): سجل القرارات، أي ما اخترناه وما ثمنه
-- [المثال الكامل](https://github.com/aboudzein/bayt/blob/main/crates/bayt-install/examples/walkthrough.rs): كل مسار في هذه الصفحة، من البداية إلى النهاية
+- [كود الحزمة](https://github.com/opensecond/runtime/tree/main/crates/opensecond-install) والترتيب المقترح لقراءته
+- [CONCEPTS.md](https://github.com/opensecond/runtime/blob/main/crates/opensecond-install/docs/CONCEPTS.md): الثوابت، ولماذا تصح، وحدودها
+- [ADR-0001](https://github.com/opensecond/runtime/blob/main/crates/opensecond-install/docs/ADR-0001-declarative-host-lifecycle.md): سجل القرارات، أي ما اخترناه وما ثمنه
+- [المثال الكامل](https://github.com/opensecond/runtime/blob/main/crates/opensecond-install/examples/walkthrough.rs): كل مسار في هذه الصفحة، من البداية إلى النهاية
 
 وبالعربية: [كل المصطلحات](../glossary/).

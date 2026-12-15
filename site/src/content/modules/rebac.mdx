@@ -1,10 +1,10 @@
 ---
 title: "Who may read this room? Relation tuples, a rewrite algebra and a token that remembers the kick"
-crateName: "bayt-rebac"
+crateName: "opensecond-rebac"
 description: "How a Zanzibar-style authorization core answers who may see what, with no I/O of its own: relation tuples, a six-operator rewrite algebra, bounded cycle-safe evaluation, proof witnesses, Zookies against the new-enemy problem, and share links that expire."
 date: 2026-12-13
 status: "live"
-repoPath: "crates/bayt-rebac"
+repoPath: "crates/opensecond-rebac"
 lang: "en"
 ---
 
@@ -14,7 +14,7 @@ A team chat workspace belongs to an organization, `org:acme`. Inside it is a spa
 
 A role string such as `"design-member"` answers none of these well. It says what a person is, not what they can reach, so every new space, conversation and exception means another role or another special case in code. An access control list on each conversation answers the first question and fails the others: every list has to be updated whenever the team changes, a block has to be remembered in every list, and nothing in a list says *how recent* it is.
 
-`bayt-rebac` is a small Rust crate that stores who is related to what as a graph, and derives every permission from that graph with a short algebra. It reads no database, no clock and no random source. Your program hands it a snapshot of the tuples and the current time, and it answers yes or no, with a proof. Hover over a dotted word, or tap it, for a short explanation.
+`opensecond-rebac` is a small Rust crate that stores who is related to what as a graph, and derives every permission from that graph with a short algebra. It reads no database, no clock and no random source. Your program hands it a snapshot of the tuples and the current time, and it answers yes or no, with a proof. Hover over a dotted word, or tap it, for a short explanation.
 
 ## A real case first
 
@@ -123,7 +123,7 @@ Every tuple has a <Term id="canonical-encoding">canonical encoding</Term>: each 
 Its SHA-256 is `7f29bb9e14a6e5535be464989c63e0fbeb571d2882a1ac1ad2fb8c7285ea7a6e`. The same tuple with the subject `group:eng#member` is 110 bytes, and `document:public-1#viewer@user:*` is 86. The length prefixes make the encoding injective: no two different tuples give the same bytes, however their names are chosen. The identifier rules help a second way, for the text form: an object id may not contain `:`, `#`, `@`, `*` or `..`, so `object#relation@subject` always splits in exactly one place. To check these tuples yourself:
 
 ```sh
-cargo test -p bayt-rebac --test vectors
+cargo test -p opensecond-rebac --test vectors
 ```
 
 </details>
@@ -164,7 +164,7 @@ flowchart TB
     snap["SnapshotView: the tuples"]
     zk["min_zookie: how fresh"]
     clock["now: seconds"]
-    core["bayt-rebac: check, expand, list_objects, redeem_share"]
+    core["opensecond-rebac: check, expand, list_objects, redeem_share"]
     out["Yes or no with a ProofWitness, a UsersetTree, a sorted list, a new Zookie"]
     host["Your program: persist tuples, ledger and Zookies atomically"]
     schema --> core
@@ -177,7 +177,7 @@ flowchart TB
 
 </div>
 
-That makes the core <Term id="sans-io-crypto">sans-I/O</Term>, like the rest of Bayt. The same schema and tuples always give the same answer, the same proof and the same digest, which is why every trace on this page can be checked independently. The crate has six modules: errors, identifiers, the schema algebra, the store, the evaluator and share links. The rest of this page takes the ideas one at a time, starting with why the simpler answers fail.
+That makes the core <Term id="sans-io-crypto">sans-I/O</Term>, like the rest of OpenSecond Runtime. The same schema and tuples always give the same answer, the same proof and the same digest, which is why every trace on this page can be checked independently. The crate has six modules: errors, identifiers, the schema algebra, the store, the evaluator and share links. The rest of this page takes the ideas one at a time, starting with why the simpler answers fail.
 
 ## 1. Why role strings and lists stop working
 
@@ -200,7 +200,7 @@ An **access control list** stores it by column: each conversation carries the li
 
 ## 2. A graph of tuples
 
-Every stored fact in `bayt-rebac` is a <Term id="relation-tuple">relation tuple</Term>:
+Every stored fact in `opensecond-rebac` is a <Term id="relation-tuple">relation tuple</Term>:
 
 $$
 \underbrace{\texttt{conversation:launch-notes}}_{\text{object}}\;\#\;\underbrace{\texttt{parent}}_{\text{relation}}\;@\;\underbrace{\texttt{space:design-lab}}_{\text{subject}}
@@ -387,7 +387,7 @@ Exclusion is the one operator that is not monotone: adding a tuple can *remove* 
 
 Tuples are data, and data can contain loops. `group:a#member@group:b#member` and `group:b#member@group:a#member` are both legal, and together they say "each group contains the other". A naive recursive evaluator asked whether Alice is in `group:a` would follow that loop until the stack overflowed. An attacker who can create groups can write the loop on purpose.
 
-`bayt-rebac` cuts loops three ways at once.
+`opensecond-rebac` cuts loops three ways at once.
 
 1. **An active set.** The evaluator keeps the set of `(object, relation)` pairs on the current call path. Entering a pair that is already on it returns "not proved here" immediately and marks the result as having hit a cycle.
 2. **Two budgets.** `EvalConfig` has `max_depth`, default 32, and `max_nodes`, default 10 000. Every visit checks both before doing any work. Exceeding either returns `MaxDepthExceeded` or `MaxNodesExceeded`: an error, never a guessed yes or no.
@@ -444,7 +444,7 @@ document:x#blocked@group:g2#member
 **What happens.** Proving `viewer`, the evaluator enters `g1`, then `g2`. Inside `g2` the only path is back to `g1`, which is on the active path, so `g2` returns "not proved" with the cycle flag set. Then `g1` tries `g3` and finds Alice. Alice is a viewer. Now the evaluator checks `blocked`, which asks about `g2` again.
 
 - **A memo that caches everything** has stored "Alice is not in `g2`" from the first visit, reuses it, and answers `allowed: true`, in 7 visits. That is wrong: `g2` contains `g1`, which contains `g3`, which contains Alice.
-- **`bayt-rebac`** never cached that answer, because a cycle was cut beneath it. It evaluates `g2` afresh, now with only the document's own relations on the active path, finds Alice through `g1` and `g3`, and answers `allowed: false`, in 9 visits.
+- **`opensecond-rebac`** never cached that answer, because a cycle was cut beneath it. It evaluates `g2` afresh, now with only the document's own relations on the active path, finds Alice through `g1` and `g3`, and answers `allowed: false`, in 9 visits.
 
 **Output.** The naive memo fails *open*: a blocked user gets in. The rule in ADR-0001, cache only when `hit_cycle` is false, is what prevents it.
 
@@ -467,7 +467,7 @@ The two budgets bound different things. A chain of 32 nested groups is proved in
 <details>
 <summary>Where a cycle has no single right answer</summary>
 
-Cycles through union and intersection have one sensible meaning: the smallest set closed under the rules, and the cycle cut computes exactly that. Cycles *through* an exclusion don't. A rule such as $A = B \setminus A$ asks for a set equal to "B minus itself", which has no consistent solution if any subject is in $B$. Logic programming met this problem as negation through recursion, and the standard fix is stratification (Apt, Blair and Walker, 1988): a relation may subtract only relations that don't depend on it. `bayt-rebac` doesn't check stratification. It cuts such a cycle as "not in the set" within the budgets, which is deterministic but not a model of anything. Keep exclusions acyclic, as `viewer − blocked` is.
+Cycles through union and intersection have one sensible meaning: the smallest set closed under the rules, and the cycle cut computes exactly that. Cycles *through* an exclusion don't. A rule such as $A = B \setminus A$ asks for a set equal to "B minus itself", which has no consistent solution if any subject is in $B$. Logic programming met this problem as negation through recursion, and the standard fix is stratification (Apt, Blair and Walker, 1988): a relation may subtract only relations that don't depend on it. `opensecond-rebac` doesn't check stratification. It cuts such a cycle as "not in the set" within the budgets, which is deterministic but not a model of anything. Keep exclusions acyclic, as `viewer − blocked` is.
 
 </details>
 
@@ -500,7 +500,7 @@ sequenceDiagram
 
 </div>
 
-In `bayt-rebac` the token is a `u64`. `TupleStore::write` advances the store's revision by exactly 1 when it changes anything, and records that revision as the `object_zookie` of every object it touched. Every entry point on `Evaluator` calls `ensure_fresh` first: if a `min_zookie` is given and the snapshot's revision is lower, it returns `StaleSnapshot { required, actual }` before reading a single tuple.
+In `opensecond-rebac` the token is a `u64`. `TupleStore::write` advances the store's revision by exactly 1 when it changes anything, and records that revision as the `object_zookie` of every object it touched. Every entry point on `Evaluator` calls `ensure_fresh` first: if a `min_zookie` is given and the snapshot's revision is lower, it returns `StaleSnapshot { required, actual }` before reading a single tuple.
 
 In the opening case the three revisions are 1, the first write; 2, the share-link redemption; and 3, Tariq's removal. The copy taken before the removal is at revision 2, so a check that demands 3 is refused. Without the demand, the same copy answers `allowed: true` for Tariq, which is exactly the anomaly. After the run, the stamps are `team:design` at 3, `launch-notes` at 2, and the space, the org and `exec-private` at 1.
 
@@ -547,11 +547,11 @@ stateDiagram-v2
 
 In the walkthrough the friend's redemption wrote `conversation:launch-notes#viewer@user:external-friend` at Zookie 2 and left 0 uses; the replay by `user:intruder` got `UsesExhausted`, and the store stayed at revision 2. `law_6_share_link_use_linearity_and_revocation` runs random sequences of right and wrong secrets, revocations and clock values, and checks after each one that the store and counters changed exactly when they should.
 
-**Where revocation stops.** A redemption *writes a normal tuple*. Revoking the grant afterwards stops the *next* redemption; it doesn't remove the tuple already written. To take the friend's access away, the host deletes `conversation:launch-notes#viewer@user:external-friend`, or adds the friend to the conversation's `blocked` list, which wins by exclusion dominance. This split is deliberate: the ledger holds bearer state with expiry and budgets, the graph holds relationships, and each has one way to be undone. It is the same boundary <Term id="capability-revocation">capability revocation</Term> draws in `bayt-capability`.
+**Where revocation stops.** A redemption *writes a normal tuple*. Revoking the grant afterwards stops the *next* redemption; it doesn't remove the tuple already written. To take the friend's access away, the host deletes `conversation:launch-notes#viewer@user:external-friend`, or adds the friend to the conversation's `blocked` list, which wins by exclusion dominance. This split is deliberate: the ledger holds bearer state with expiry and budgets, the graph holds relationships, and each has one way to be undone. It is the same boundary <Term id="capability-revocation">capability revocation</Term> draws in `opensecond-capability`.
 
 ## 9. Proofs you can store: witnesses and their digests
 
-A check that returns only a boolean leaves an audit log with nothing to say. Every positive check in `bayt-rebac` returns a <Term id="proof-witness">proof witness</Term>, a tree with one node kind per operator: `DirectTuple`, `WildcardTuple`, `UsersetMembership`, `ComputedUserset`, `TupleToUserset`, `Union` with its branch index, `Intersection` with one proof per branch, and `Exclusion` with its base proof. A denial never carries one: `witness` is `Some` exactly when `allowed` is true.
+A check that returns only a boolean leaves an audit log with nothing to say. Every positive check in `opensecond-rebac` returns a <Term id="proof-witness">proof witness</Term>, a tree with one node kind per operator: `DirectTuple`, `WildcardTuple`, `UsersetMembership`, `ComputedUserset`, `TupleToUserset`, `Union` with its branch index, `Intersection` with one proof per branch, and `Exclusion` with its base proof. A denial never carries one: `witness` is `Some` exactly when `allowed` is true.
 
 **Claim (witness soundness).** Every tuple referenced anywhere in a witness exists in the snapshot it was computed from.
 
@@ -581,9 +581,9 @@ The rest follows the same pattern down the tree; the last node is the `DirectTup
 
 Determinism makes the digest meaningful. `law_7_evaluation_determinism` writes the same tuples in forward and reverse order and round-trips the store through JSON, and requires the same Zookie, the same decisions, the same witnesses, the same visit counts, the same expanded trees and the same lists each time. `law_5_list_objects_check_equivalence` checks the reverse question: `list_objects` returns exactly the objects of a type for which `check` says yes, sorted.
 
-## 10. Who may approve: composing with bayt-capability
+## 10. Who may approve: composing with opensecond-capability
 
-`bayt-capability` answers a different question: may *this agent* perform *this exact effect* now? When no grant covers a request, its `ReferenceMonitor::evaluate` returns `Decision::Elevate(ElevationRequest)`, and somebody has to approve. `bayt-capability` checks that the approver holds the required `Authority`, but it doesn't know who, in your product, counts as an approver for a given room. That is a relationship question, and it is exactly what `can_approve` encodes.
+`opensecond-capability` answers a different question: may *this agent* perform *this exact effect* now? When no grant covers a request, its `ReferenceMonitor::evaluate` returns `Decision::Elevate(ElevationRequest)`, and somebody has to approve. `opensecond-capability` checks that the approver holds the required `Authority`, but it doesn't know who, in your product, counts as an approver for a given room. That is a relationship question, and it is exactly what `can_approve` encodes.
 
 The two crates don't import each other. Both are pure functions over values, so the host composes them in a few lines:
 
@@ -592,14 +592,14 @@ The two crates don't import each other. Both are pure functions over values, so 
 ```mermaid
 flowchart TB
     agent["Agent asks to run the prod deploy"]
-    mon["bayt-capability: ReferenceMonitor evaluate"]
+    mon["opensecond-capability: ReferenceMonitor evaluate"]
     elev["Decision Elevate with an ElevationRequest"]
     ask["Host: Nadia clicks approve in room:prod-deploy"]
-    rebac["bayt-rebac: check nadia can_approve room:prod-deploy, min_zookie"]
+    rebac["opensecond-rebac: check nadia can_approve room:prod-deploy, min_zookie"]
     yes["allowed, witness digest f0a98fbc"]
     no["denied, the click is refused"]
     grant["Host: ElevationLifecycle grant, single-use, exact payload"]
-    add["bayt-capability: add_grant, then Allow once"]
+    add["opensecond-capability: add_grant, then Allow once"]
     chat["Team chat: who may read a conversation, via can_view"]
     agent --> mon --> elev --> ask --> rebac
     rebac -->|"member and approver"| yes --> grant --> add
@@ -645,7 +645,7 @@ Every guarantee above rests on an assumption. This is what breaks each one:
 ## Use it
 
 ```rust title="Schema, tuples, a check with a Zookie, a share link and list_objects (from the README)"
-use bayt_rebac::{
+use opensecond_rebac::{
     EvalConfig, Evaluator, NamespaceSchema, ObjectRef, RelationName, RewriteExpr,
     SchemaRegistry, ShareGrant, ShareGrantSpec, ShareLedger, ShareTokenId, SubjectRef,
     TupleKey, TupleStore, TypeName, hash_share_token, redeem_share,
@@ -728,11 +728,11 @@ Alice's check here visits 4 nodes at depth 3: `can_view`, the document's `viewer
 
 From here:
 
-- [The crate](https://github.com/aboudzein/bayt/tree/main/crates/bayt-rebac) and the order to read it in
-- [CONCEPTS.md](https://github.com/aboudzein/bayt/blob/main/crates/bayt-rebac/docs/CONCEPTS.md): the formal model, the proofs and their limits
-- [ADR-0001](https://github.com/aboudzein/bayt/blob/main/crates/bayt-rebac/docs/ADR-0001-zanzibar-rebac.md): what was decided, and what it costs
-- [The walkthrough](https://github.com/aboudzein/bayt/blob/main/crates/bayt-rebac/examples/walkthrough.rs): the team chat and OpenSecond, end to end
-- [The golden vectors](https://github.com/aboudzein/bayt/blob/main/crates/bayt-rebac/tests/vectors/golden.json) and [the property laws](https://github.com/aboudzein/bayt/blob/main/crates/bayt-rebac/tests/properties.rs)
+- [The crate](https://github.com/opensecond/runtime/tree/main/crates/opensecond-rebac) and the order to read it in
+- [CONCEPTS.md](https://github.com/opensecond/runtime/blob/main/crates/opensecond-rebac/docs/CONCEPTS.md): the formal model, the proofs and their limits
+- [ADR-0001](https://github.com/opensecond/runtime/blob/main/crates/opensecond-rebac/docs/ADR-0001-zanzibar-rebac.md): what was decided, and what it costs
+- [The walkthrough](https://github.com/opensecond/runtime/blob/main/crates/opensecond-rebac/examples/walkthrough.rs): the team chat and OpenSecond, end to end
+- [The golden vectors](https://github.com/opensecond/runtime/blob/main/crates/opensecond-rebac/tests/vectors/golden.json) and [the property laws](https://github.com/opensecond/runtime/blob/main/crates/opensecond-rebac/tests/properties.rs)
 - [The capability explainer](../capability/), for the other half of section 10
 - [The glossary](../glossary/)
 

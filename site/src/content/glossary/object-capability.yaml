@@ -8,9 +8,9 @@ en:
   full_explanation: |
     Dennis and Van Horn (1966) described a *capability* as a protected pointer that both names an object and carries the right to use it. Lampson (1971) cast protection as a matrix of subjects, objects and rights. Read by row, that matrix is a list of capabilities. Read by column, it is an access control list (ACL). Miller (2006) argued that only the capability reading composes safely: authority flows along references you were explicitly handed, and there is no ambient authority to fall back on.
 
-    In `bayt-capability` the token is a `CapabilityGrant`. It binds a `subject` principal, an `issuer` authority, a window `[issued_at, expires_at)`, a `ScopeConstraint` (`ExactPayload`, `JobScope` or `Standing`) and a `UseLimit`. A request that no grant covers and no policy rule allows becomes `Decision::Elevate`, never a silent yes.
+    In `opensecond-capability` the token is a `CapabilityGrant`. It binds a `subject` principal, an `issuer` authority, a window `[issued_at, expires_at)`, a `ScopeConstraint` (`ExactPayload`, `JobScope` or `Standing`) and a `UseLimit`. A request that no grant covers and no policy rule allows becomes `Decision::Elevate`, never a silent yes.
 
-    The crate checks grants; it does not sign them. A grant is unforgeable because only the reference monitor registers grants (`add_grant`) and the host never lets an agent write into that table. Its canonical SHA-256 `digest` lets another layer, such as `bayt-identity`, sign it.
+    The crate checks grants; it does not sign them. A grant is unforgeable because only the reference monitor registers grants (`add_grant`) and the host never lets an agent write into that table. Its canonical SHA-256 `digest` lets another layer, such as `opensecond-runtime-identity`, sign it.
 ar:
   title: >-
     القدرة الكائنية (Object capability)
@@ -21,8 +21,8 @@ ar:
   full_explanation: |
     وصف دينيس وفان هورن (1966) *القدرة* بأنها مؤشر محمي يسمّي الشيء ويحمل حق استعماله معًا. وصاغ لامبسون (1971) الحماية مصفوفةً من الفاعلين والأشياء والحقوق. إذا قرأتها صفًّا صفًّا كانت قائمة قدرات، وإذا قرأتها عمودًا عمودًا كانت قائمة تحكم بالوصول (ACL). وبيّن ميلر (2006) أن القراءة الأولى وحدها تتركّب بأمان: تنتقل الصلاحية عبر المراجع التي سُلّمت إليك صراحة، ولا توجد صلاحية محيطة تلجأ إليها.
 
-    في `bayt-capability` الرمز هو `CapabilityGrant`. يربط فاعلًا هو `subject`، وجهة مانحة هي `issuer`، ونافذة زمنية `[issued_at, expires_at)`، وقيدًا على النطاق `ScopeConstraint` (أحد ثلاثة: `ExactPayload` أو `JobScope` أو `Standing`)، وحدًّا لعدد الاستعمالات `UseLimit`. والطلب الذي لا يغطيه إذن ولا تسمح به قاعدة يصير `Decision::Elevate`، ولا يصير موافقة صامتة أبدًا.
+    في `opensecond-capability` الرمز هو `CapabilityGrant`. يربط فاعلًا هو `subject`، وجهة مانحة هي `issuer`، ونافذة زمنية `[issued_at, expires_at)`، وقيدًا على النطاق `ScopeConstraint` (أحد ثلاثة: `ExactPayload` أو `JobScope` أو `Standing`)، وحدًّا لعدد الاستعمالات `UseLimit`. والطلب الذي لا يغطيه إذن ولا تسمح به قاعدة يصير `Decision::Elevate`، ولا يصير موافقة صامتة أبدًا.
 
-    الحزمة تفحص الأذونات ولا توقّعها. لا يمكن تزوير الإذن لأن مراقب المرجع وحده يسجّل الأذونات (`add_grant`)، والمضيف لا يسمح لأي وكيل بالكتابة في ذلك الجدول. وبصمة `digest` القانونية تتيح لطبقة أخرى، مثل `bayt-identity`، أن توقّعه.
+    الحزمة تفحص الأذونات ولا توقّعها. لا يمكن تزوير الإذن لأن مراقب المرجع وحده يسجّل الأذونات (`add_grant`)، والمضيف لا يسمح لأي وكيل بالكتابة في ذلك الجدول. وبصمة `digest` القانونية تتيح لطبقة أخرى، مثل `opensecond-runtime-identity`، أن توقّعه.
 related: [reference-monitor, confused-deputy, monotonic-attenuation, exact-payload-binding]
 modules: [capability, vault]

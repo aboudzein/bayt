@@ -10,7 +10,7 @@ en:
 
     ReBAC stores relationships as a graph of tuples, `object#relation@subject`, and a schema says which paths through the graph grant which relation. Gates (2007) named the need, Fong (2011) gave a formal model, and Google's Zanzibar (Pang and colleagues, 2019) ran it across Drive, YouTube, Calendar and Cloud.
 
-    In `bayt-rebac` the graph is a `TupleStore`, the paths are `RewriteExpr` rules in a `SchemaRegistry`, and an `Evaluator` answers `check`, `expand` and `list_objects` with no I/O. It gives exactly what the rules say: a rule written wrongly grants access wrongly, and the proof it returns will be correct about the wrong rule.
+    In `opensecond-rebac` the graph is a `TupleStore`, the paths are `RewriteExpr` rules in a `SchemaRegistry`, and an `Evaluator` answers `check`, `expand` and `list_objects` with no I/O. It gives exactly what the rules say: a rule written wrongly grants access wrongly, and the proof it returns will be correct about the wrong rule.
 ar:
   title: >-
     التحكم بالوصول القائم على العلاقات (ReBAC)
@@ -23,6 +23,6 @@ ar:
 
     يخزّن ReBAC العلاقات رسمًا بيانيًا من الصفوف `object#relation@subject`، ويقول المخطط أيّ المسارات في الرسم تمنح أيّ علاقة. سمّت غيتس (2007) الحاجة، وأعطاها فونغ (2011) نموذجًا رسميًا، وشغّلها نظام Zanzibar عند Google (بانغ وزملاؤه، 2019) في Drive وYouTube وCalendar وCloud.
 
-    في `bayt-rebac` الرسم هو `TupleStore`، والمسارات قواعد `RewriteExpr` في `SchemaRegistry`، ويجيب `Evaluator` عن `check` و`expand` و`list_objects` دون أي إدخال أو إخراج. وهو يعطي ما تقوله القواعد بالضبط: القاعدة المكتوبة خطأً تمنح الوصول خطأً، والبرهان الذي يعيده يكون صحيحًا عن القاعدة الخاطئة.
+    في `opensecond-rebac` الرسم هو `TupleStore`، والمسارات قواعد `RewriteExpr` في `SchemaRegistry`، ويجيب `Evaluator` عن `check` و`expand` و`list_objects` دون أي إدخال أو إخراج. وهو يعطي ما تقوله القواعد بالضبط: القاعدة المكتوبة خطأً تمنح الوصول خطأً، والبرهان الذي يعيده يكون صحيحًا عن القاعدة الخاطئة.
 related: [relation-tuple, userset-rewrite, object-capability, reference-monitor]
 modules: [rebac]

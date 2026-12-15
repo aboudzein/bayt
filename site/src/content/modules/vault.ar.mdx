@@ -1,10 +1,10 @@
 ---
 title: "مفتاح لا تستطيع السحابة تبديله ولا يمسكه المساعد أبدًا: مغلّفات، وعاملان، ووسيط"
-crateName: "bayt-vault"
+crateName: "opensecond-vault"
 description: "كيف تنجو خزنة أسرار من سحابة لا تثق بها ومن مساعد لا تثق به، دون أي إدخال أو إخراج من عندها: تشفير مصادَق مربوط بالخانة، ومفتاح بعاملين، وتغليف للأجهزة، ومزامنة لا ترجع، ووسيط لا يسلّم المفتاح أبدًا، وجدار نظام التشغيل الذي تحتاجه."
 date: 2026-12-13
 status: "live"
-repoPath: "crates/bayt-vault"
+repoPath: "crates/opensecond-vault"
 lang: "ar"
 ---
 
@@ -14,7 +14,7 @@ import Term from '../../components/Term.astro';
 
 التشفير وحده لا يجيب عن أي من هذه جيدًا. يمكن نقل النص المشفّر إلى خانة أخرى، أو تقديم نص قديم من جديد، ويبقى قابلًا للفك. ولا يصل المفتاح إلى الهاتف إلا إذا حمله شيء. والمساعد الذي يستطيع قراءة ملف المفتاح يستطيع قراءة المفتاح، مهما كان الملف مشفّرًا جيدًا، لأن المساعد يعمل بالمستخدم نفسه الذي يفتح القفل.
 
-`bayt-vault` حزمة Rust صغيرة تجيب عن كل واحدة من هذه دون أي إدخال أو إخراج من عندها. إنها تشفّر وتفحص وتخطط وترفض، وبرنامجك يتولى كل قراءة وكتابة وسؤال عن الساعة واتصال بالشبكة، ثم يعطي الحزمة القيم. مرّر المؤشر فوق أي كلمة تحتها نقاط، أو المسها على الهاتف، ليظهر لك شرح قصير.
+`opensecond-vault` حزمة Rust صغيرة تجيب عن كل واحدة من هذه دون أي إدخال أو إخراج من عندها. إنها تشفّر وتفحص وتخطط وترفض، وبرنامجك يتولى كل قراءة وكتابة وسؤال عن الساعة واتصال بالشبكة، ثم يعطي الحزمة القيم. مرّر المؤشر فوق أي كلمة تحتها نقاط، أو المسها على الهاتف، ليظهر لك شرح قصير.
 
 ## نبدأ بحالة حقيقية
 
@@ -118,7 +118,7 @@ isolated systemd-creds:   risk=Low, privilege_separated=true, findings=0
 والبيانات المرتبطة بمفتاح البيانات طولها 93 بايتًا: وسمها `bayt-vault-dek-aad-v1` طوله 21 بايتًا، وبعد النسخة تحمل رقمين، حقبة المفتاح الحالية في البايتات من 77 إلى 84 وحقبة الحمولة في البايتات من 85 إلى 92. وحين تنقل `rewrap_dek` السرّ إلى الحقبة 2 يتغير بايت واحد بالضبط من هذه البايتات الـ93: البايت 84، من `01` إلى `02`. لتطبع كل قيمة في هذه الحالة بنفسك:
 
 ```sh
-cargo run -p bayt-vault --example walkthrough
+cargo run -p opensecond-vault --example walkthrough
 ```
 
 </details>
@@ -160,7 +160,7 @@ flowchart TB
     user["المستخدم: عبارة المرور ومفتاح الاسترداد"]
     clock["برنامجك: الوقت الآن بالثواني"]
     cloud["سحابة غير موثوقة: البيان والكتل"]
-    core["bayt-vault: تختم وتفحص وتخطط وترفض"]
+    core["opensecond-vault: تختم وتفحص وتخطط وترفض"]
     out["كتل مختومة، وخطط مزامنة، وطلبات محقونة، وتقارير تدقيق"]
     host["برنامجك: يخزّن ويرسل ويحفظ العلامات المائية"]
     entropy --> core
@@ -189,7 +189,7 @@ flowchart TB
 
 وبعد ثمانية وعشرين عامًا طبّق بروفوس وفريدل وهونيمان ذلك على OpenSSH، في بحث *Preventing Privilege Escalation* (2003). على خادم SSH أن يحلّل بايتات من غرباء على الشبكة، وهناك تُستغل الثغرات، وهو أيضًا يحمل مفتاح المضيف ويستطيع إدخال المستخدمين. فقسموه قسمين: **مراقب** ذو امتيازات يحمل الأسرار ويفعل القليل جدًا، و**ابن** بلا امتيازات يعمل بمستخدم آخر، يحلّل مدخلات الشبكة ويطلب من المراقب كل ما هو حساس عبر واجهة ضيقة. فالثغرة في المحلّل تعطي المهاجم عملية بلا امتيازات، لا مفتاح المضيف. وهذا هو <Term id="privilege-separation" lang="ar">فصل الامتيازات</Term>.
 
-والمساعد البرمجي هو محلّل الشبكة في جهاز المطوّر. يقرأ صفحات الويب وتعليقات المشكلات وملفات README في الاعتماديات، وكلها كتبها غرباء، وأي منها قد يحمل أوامر محقونة. لذلك تأخذ `bayt-vault` الشكل نفسه:
+والمساعد البرمجي هو محلّل الشبكة في جهاز المطوّر. يقرأ صفحات الويب وتعليقات المشكلات وملفات README في الاعتماديات، وكلها كتبها غرباء، وأي منها قد يحمل أوامر محقونة. لذلك تأخذ `opensecond-vault` الشكل نفسه:
 
 <div class="diagram">
 
@@ -201,7 +201,7 @@ flowchart TB
         s3["مراقب ذو امتيازات يحمل مفتاح المضيف"]
         s1 --> s2 --> s3
     end
-    subgraph vault["bayt-vault"]
+    subgraph vault["opensecond-vault"]
         v1["مساعد يقرأ نصوصًا غير موثوقة"]
         v2["BrokerRequest مع رمز os_cap"]
         v3["وسيط يحمل السرّ، بمستخدم نظام منفصل"]
@@ -540,7 +540,7 @@ flowchart TB
 
 الإعداد الشائع ملف `.env` أو متغير بيئة. والمساعد البرمجي الذي يستطيع تشغيل `cat .env` أو `curl` يستطيع حينها أن يفعل بالمفتاح أي شيء، ومنه ما تأمره به الأوامر المحقونة. وقد سمّى هاردي (1988) هذا <Term id="confused-deputy" lang="ar">النائب المرتبك</Term>: برنامج يملك سلطة، يضلّله من لا يملكها فيستعمل السلطة لحسابه.
 
-والجواب الأقدم، عند دينيس وفان هورن (1966)، هو <Term id="object-capability" lang="ar">القدرة</Term>: رمز لا يُزوَّر يسمّي شيئًا ويمنح حقًا محددًا فيه، ولا شيء غير ذلك. في `bayt-vault` يحمل المساعد رمز قدرة، ويحمل المفتاحَ وسيطٌ منفصل. وهذا هو <Term id="credential-broker" lang="ar">وسيط بيانات الاعتماد</Term>.
+والجواب الأقدم، عند دينيس وفان هورن (1966)، هو <Term id="object-capability" lang="ar">القدرة</Term>: رمز لا يُزوَّر يسمّي شيئًا ويمنح حقًا محددًا فيه، ولا شيء غير ذلك. في `opensecond-vault` يحمل المساعد رمز قدرة، ويحمل المفتاحَ وسيطٌ منفصل. وهذا هو <Term id="credential-broker" lang="ar">وسيط بيانات الاعتماد</Term>.
 
 تحوّل `ProxyToken::from_entropy` اثنين وثلاثين بايتًا عشوائية إلى `os_cap_` تتبعها 52 محرف Base32 صغيرًا، أي 59 محرفًا في المجموع. ولا يحفظ `ProxyLease` الرمز نفسه بل بصمة SHA-256 الموسومة له (الوسم `bayt-vault-proxy-token-v1`)، ومعها السرّ الذي يفتحه، وصاحب الطلب، ونطاقًا اختياريًا، وقائمة مضيفات مسموحة، ونافذة زمنية نصف مفتوحة. فتسرّب ملف العقد لا يسرّب رمزًا صالحًا للاستعمال.
 
@@ -677,11 +677,11 @@ flowchart TB
     subgraph agentside["UID 1000: المطوّر والمساعد"]
         asst["المساعد البرمجي، لا يحمل إلا os_cap"]
     end
-    subgraph vaultside["UID 991: مستخدم خدمة bayt-vault"]
+    subgraph vaultside["UID 991: مستخدم خدمة opensecond-vault"]
         broker["الوسيط: prepare_outbound و redact_response"]
         creds["systemd-creds، لا يُفك إلا لهذه الخدمة"]
     end
-    asst -->|"BrokerRequest عبر /run/bayt-vault/broker.sock"| broker
+    asst -->|"BrokerRequest عبر /run/opensecond-vault/broker.sock"| broker
     creds --> broker
     broker -->|"Authorization محقونة"| api["api.openai.com"]
     broker -->|"جسم محجوب"| asst
@@ -716,7 +716,7 @@ $$
 \text{privilege\_separated} = \text{valid}(\text{boundary}) \land \lnot\,\text{same\_uid\_files} \land \text{vault\_uid} \notin \text{sibling\_agent\_uids} \land \lnot\,\text{secrets\_in\_env} \land \text{broker\_enforced}.
 $$
 
-يدقّق المثال العملي جهازين. الأول يحفظ الأسرار في `/home/dev/.config/secrets` بالرقم 1000، ويشغّل المساعد بالرقم 1000، ويصدّر الأسرار في البيئة، وليس فيه وسيط، ويسمح بتفريغ الذاكرة عند الانهيار: أربع نتائج، `SameUidPlaintextExposure` ‏(Critical) و`SecretsInEnvironment` ‏(High) و`BrokerNotEnforced` ‏(High) و`CoreDumpsEnabled` ‏(Medium)، فالنتيجة `risk=Critical, privilege_separated=false`. والثاني يشغّل الوسيط بمستخدم الخدمة `bayt-vault` ورقمه 991، وبيانات الاعتماد في `/etc/credstore.encrypted` والمقبس في `/run/bayt-vault/broker.sock`، والمساعد بالرقم 1000، ولا شيء في البيئة، وتفريغ الذاكرة معطّل: صفر نتائج، `risk=Low, privilege_separated=true`.
+يدقّق المثال العملي جهازين. الأول يحفظ الأسرار في `/home/dev/.config/secrets` بالرقم 1000، ويشغّل المساعد بالرقم 1000، ويصدّر الأسرار في البيئة، وليس فيه وسيط، ويسمح بتفريغ الذاكرة عند الانهيار: أربع نتائج، `SameUidPlaintextExposure` ‏(Critical) و`SecretsInEnvironment` ‏(High) و`BrokerNotEnforced` ‏(High) و`CoreDumpsEnabled` ‏(Medium)، فالنتيجة `risk=Critical, privilege_separated=false`. والثاني يشغّل الوسيط بمستخدم الخدمة `opensecond-vault` ورقمه 991، وبيانات الاعتماد في `/etc/credstore.encrypted` والمقبس في `/run/opensecond-vault/broker.sock`، والمساعد بالرقم 1000، ولا شيء في البيئة، وتفريغ الذاكرة معطّل: صفر نتائج، `risk=Low, privilege_separated=true`.
 
 <details>
 <summary>جرّب: الجهاز الأول يذكر أيضًا أن المساعد بالرقم 1000، وهو رقم الخزنة نفسه. لماذا ليست `SiblingAgentSharesVaultUid` بين نتائجه الأربع؟</summary>
@@ -763,7 +763,7 @@ $$
 
 ```rust title="مفتاح بعاملين، ختم، تدوير، تغليف لجهاز، مزامنة، وسيط، تدقيق (من README)"
 use std::collections::{BTreeMap, BTreeSet};
-use bayt_vault::{
+use opensecond_vault::{
     Argon2Params, BrokerRequest, CloudSlot, DataEncryptionKey, DeviceId, DeviceSecretKey,
     HostPosture, HttpMethod, InjectionMode, IsolationBoundary, KeyEpoch, LocalWatermarks,
     ProxyLease, ProxyToken, RecoverySecretKey, RiskLevel, SecretBinding, SecretBytes,
@@ -875,8 +875,8 @@ assert_eq!(redact_response(b"echo sk-proj-example-secret-123456 ok", &[&secret])
 // OS privilege-separation posture audit.
 let posture = audit_posture(&HostPosture {
     boundary: IsolationBoundary::LinuxSystemdCreds {
-        service_user: "bayt-vault".to_owned(),
-        socket_path: "/run/bayt-vault/broker.sock".to_owned(),
+        service_user: "opensecond-vault".to_owned(),
+        socket_path: "/run/opensecond-vault/broker.sock".to_owned(),
         creds_dir: "/etc/credstore.encrypted".to_owned(),
     },
     vault_uid: 991,
@@ -891,11 +891,11 @@ assert!(posture.privilege_separated);
 
 ومن هنا:
 
-- [الحزمة](https://github.com/aboudzein/bayt/tree/main/crates/bayt-vault) وترتيب قراءتها
-- [CONCEPTS.md](https://github.com/aboudzein/bayt/blob/main/crates/bayt-vault/docs/CONCEPTS.md): النموذج الرسمي، والبراهين وحدودها
-- [ADR-0001](https://github.com/aboudzein/bayt/blob/main/crates/bayt-vault/docs/ADR-0001-envelope-vault-and-broker.md): ما تقرر، وما كلّفه
-- [المثال العملي](https://github.com/aboudzein/bayt/blob/main/crates/bayt-vault/examples/walkthrough.rs): كل خطوة من الحالة الافتتاحية، من أولها إلى آخرها
-- [المتجهات الذهبية](https://github.com/aboudzein/bayt/blob/main/crates/bayt-vault/tests/vectors/golden.json) و[قوانين الخصائص](https://github.com/aboudzein/bayt/blob/main/crates/bayt-vault/tests/properties.rs)
+- [الحزمة](https://github.com/opensecond/runtime/tree/main/crates/opensecond-vault) وترتيب قراءتها
+- [CONCEPTS.md](https://github.com/opensecond/runtime/blob/main/crates/opensecond-vault/docs/CONCEPTS.md): النموذج الرسمي، والبراهين وحدودها
+- [ADR-0001](https://github.com/opensecond/runtime/blob/main/crates/opensecond-vault/docs/ADR-0001-envelope-vault-and-broker.md): ما تقرر، وما كلّفه
+- [المثال العملي](https://github.com/opensecond/runtime/blob/main/crates/opensecond-vault/examples/walkthrough.rs): كل خطوة من الحالة الافتتاحية، من أولها إلى آخرها
+- [المتجهات الذهبية](https://github.com/opensecond/runtime/blob/main/crates/opensecond-vault/tests/vectors/golden.json) و[قوانين الخصائص](https://github.com/opensecond/runtime/blob/main/crates/opensecond-vault/tests/properties.rs)
 - [المصطلحات](../glossary/)
 
 ## المراجع

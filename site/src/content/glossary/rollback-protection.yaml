@@ -8,7 +8,7 @@ en:
   full_explanation: |
     Encryption and authentication prove a ciphertext is genuine, not that it is current. A server that keeps old copies can serve one, undoing a key rotation or bringing back a revoked secret. Stopping that needs state on the client.
 
-    `bayt-vault` keeps `LocalWatermarks`: the highest manifest epoch accepted, and for each slot the version, epoch, digest and tombstone flag accepted. `verify_and_plan_sync` refuses a manifest whose epoch is lower, a missing slot that was seen before, a slot version or epoch below its watermark, two different blobs at the same version and epoch (equivocation), and any blob whose digest doesn't match. `reconcile_sync` returns the advanced watermarks, which the host must store atomically.
+    `opensecond-vault` keeps `LocalWatermarks`: the highest manifest epoch accepted, and for each slot the version, epoch, digest and tombstone flag accepted. `verify_and_plan_sync` refuses a manifest whose epoch is lower, a missing slot that was seen before, a slot version or epoch below its watermark, two different blobs at the same version and epoch (equivocation), and any blob whose digest doesn't match. `reconcile_sync` returns the advanced watermarks, which the host must store atomically.
 
     Watermarks catch a server that goes backwards, not one that freezes and stops showing new versions, and a client with no watermarks trusts its first sync.
 ar:
@@ -21,7 +21,7 @@ ar:
   full_explanation: |
     التشفير والمصادقة يثبتان أن النص المشفّر أصيل، لا أنه حديث. والخادم الذي يحتفظ بنسخ قديمة يستطيع تقديم إحداها، فيلغي تدوير مفتاح أو يعيد سرًّا أُبطل. ومنع ذلك يحتاج إلى حالة يحفظها العميل.
 
-    تحفظ `bayt-vault` القيمة `LocalWatermarks`: أعلى حقبة بيان قُبلت، ولكل خانة النسخة والحقبة والبصمة وعلامة الحذف التي قُبلت. وترفض `verify_and_plan_sync` بيانًا حقبته أدنى، وخانة رآها العميل من قبل ثم اختفت، ونسخة خانة أو حقبتها تحت علامتها، وكتلتين مختلفتين بالنسخة والحقبة نفسيهما (المراوغة)، وكل كتلة لا تطابق بصمتها. وتعيد `reconcile_sync` العلامات المتقدمة، وعلى المضيف أن يخزّنها تخزينًا ذريًّا.
+    تحفظ `opensecond-vault` القيمة `LocalWatermarks`: أعلى حقبة بيان قُبلت، ولكل خانة النسخة والحقبة والبصمة وعلامة الحذف التي قُبلت. وترفض `verify_and_plan_sync` بيانًا حقبته أدنى، وخانة رآها العميل من قبل ثم اختفت، ونسخة خانة أو حقبتها تحت علامتها، وكتلتين مختلفتين بالنسخة والحقبة نفسيهما (المراوغة)، وكل كتلة لا تطابق بصمتها. وتعيد `reconcile_sync` العلامات المتقدمة، وعلى المضيف أن يخزّنها تخزينًا ذريًّا.
 
     العلامات المائية تكشف خادمًا يرجع إلى الوراء، لا خادمًا يتجمّد ويكفّ عن إظهار النسخ الجديدة، والعميل الذي لا علامات عنده يثق بمزامنته الأولى.
 related: [zero-knowledge-sync, associated-data-binding, sha-256]

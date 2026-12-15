@@ -1,0 +1,28 @@
+[package]
+name = "opensecond-install"
+description = "Zero-I/O declarative host lifecycle: three-plane app specs, receipt-driven reconcile and uninstall, host drift doctor, atomic migration rollback, and OS service/browser adapters."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+
+[features]
+default = []
+# Live filesystem and OS service-manager executors (`OsHost`).
+os = []
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+
+[lints]
+workspace = true

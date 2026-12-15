@@ -1,10 +1,10 @@
 ---
 title: "من يحق له قراءة هذه الغرفة؟ صفوف علاقات، وجبر لإعادة الكتابة، ورمز يتذكّر الإخراج"
-crateName: "bayt-rebac"
+crateName: "opensecond-rebac"
 description: "كيف تجيب نواة صلاحيات على طراز Zanzibar عن سؤال من يرى ماذا، دون أي إدخال أو إخراج من عندها: صفوف علاقات، وجبر إعادة كتابة بستة عوامل، وتقييم محدود آمن من الحلقات، وشهود برهان، ورموز Zookie ضد مشكلة العدوّ الجديد، وروابط مشاركة تنتهي."
 date: 2026-12-13
 status: "live"
-repoPath: "crates/bayt-rebac"
+repoPath: "crates/opensecond-rebac"
 lang: "ar"
 ---
 
@@ -14,7 +14,7 @@ import Term from '../../components/Term.astro';
 
 نصّ دور مثل `"design-member"` لا يجيب عن أي من هذه جيدًا. فهو يقول ما هو الشخص، لا ما يستطيع الوصول إليه، فكل مساحة ومحادثة واستثناء جديد يعني دورًا آخر أو حالة خاصة أخرى في الكود. وقائمة تحكم بالوصول على كل محادثة تجيب عن السؤال الأول وتفشل في الباقي: كل قائمة يجب أن تُحدَّث كلما تغيّر الفريق، والحظر يجب أن يُتذكَّر في كل قائمة، ولا شيء في القائمة يقول *كم هي حديثة*.
 
-`bayt-rebac` حزمة Rust صغيرة تخزّن من يرتبط بماذا على صورة رسم بياني، وتشتق كل صلاحية من ذلك الرسم بجبر قصير. لا تقرأ قاعدة بيانات ولا ساعة ولا مصدرًا عشوائيًا. برنامجك يعطيها لقطة من الصفوف والوقت الحالي، وهي تجيب بنعم أو لا، ومعها برهان. مرّر المؤشر فوق أي كلمة تحتها نقاط، أو المسها على الهاتف، ليظهر لك شرح قصير.
+`opensecond-rebac` حزمة Rust صغيرة تخزّن من يرتبط بماذا على صورة رسم بياني، وتشتق كل صلاحية من ذلك الرسم بجبر قصير. لا تقرأ قاعدة بيانات ولا ساعة ولا مصدرًا عشوائيًا. برنامجك يعطيها لقطة من الصفوف والوقت الحالي، وهي تجيب بنعم أو لا، ومعها برهان. مرّر المؤشر فوق أي كلمة تحتها نقاط، أو المسها على الهاتف، ليظهر لك شرح قصير.
 
 ## نبدأ بحالة حقيقية
 
@@ -123,7 +123,7 @@ Intersection(room:prod-deploy#can_approve, 2 branches)
 بصمته SHA-256 هي `7f29bb9e14a6e5535be464989c63e0fbeb571d2882a1ac1ad2fb8c7285ea7a6e`. والصفّ نفسه مع الفاعل `group:eng#member` طوله 110 بايتات، و`document:public-1#viewer@user:*` طوله 86. وبادئات الطول تجعل الترميز متباينًا: لا يعطي صفّان مختلفان البايتات نفسها، مهما اختيرت أسماؤهما. وقواعد المعرّفات تساعد من جهة ثانية، في الصيغة النصية: معرّف الشيء لا يجوز أن يحوي `:` أو `#` أو `@` أو `*` أو `..`، فتنقسم `object#relation@subject` دائمًا في موضع واحد بالضبط. لتتحقق من هذه الصفوف بنفسك:
 
 ```sh
-cargo test -p bayt-rebac --test vectors
+cargo test -p opensecond-rebac --test vectors
 ```
 
 </details>
@@ -164,7 +164,7 @@ flowchart TB
     snap["SnapshotView: الصفوف"]
     zk["min_zookie: الحداثة"]
     clock["now: بالثواني"]
-    core["bayt-rebac: check وexpand وlist_objects وredeem_share"]
+    core["opensecond-rebac: check وexpand وlist_objects وredeem_share"]
     out["نعم أو لا مع ProofWitness، وUsersetTree، وقائمة مرتّبة، وZookie جديد"]
     host["برنامجك: يحفظ الصفوف والسجلّ ورموز Zookie حفظًا ذريًا"]
     schema --> core
@@ -200,7 +200,7 @@ flowchart TB
 
 ## 2. رسم بياني من الصفوف
 
-كل حقيقة مخزّنة في `bayt-rebac` هي <Term id="relation-tuple" lang="ar">صفّ علاقة</Term>:
+كل حقيقة مخزّنة في `opensecond-rebac` هي <Term id="relation-tuple" lang="ar">صفّ علاقة</Term>:
 
 $$
 \underbrace{\texttt{conversation:launch-notes}}_{\text{object}}\;\#\;\underbrace{\texttt{parent}}_{\text{relation}}\;@\;\underbrace{\texttt{space:design-lab}}_{\text{subject}}
@@ -387,7 +387,7 @@ flowchart TB
 
 الصفوف بيانات، والبيانات قد تحوي حلقات. `group:a#member@group:b#member` و`group:b#member@group:a#member` كلاهما مشروع، ومعًا يقولان «كل مجموعة تحوي الأخرى». والمقيِّم العودي الساذج، إذا سُئل هل أليس في `group:a`، سيتبع هذه الحلقة حتى يفيض المكدّس. والمهاجم الذي يستطيع إنشاء مجموعات يستطيع كتابة الحلقة عن قصد.
 
-تقطع `bayt-rebac` الحلقات بثلاث طرق معًا.
+تقطع `opensecond-rebac` الحلقات بثلاث طرق معًا.
 
 1. **مجموعة نشطة.** يحفظ المقيِّم مجموعة أزواج `(object, relation)` الموجودة على مسار الاستدعاء الحالي. ودخول زوج موجود عليه يعيد فورًا «غير مُثبت هنا» ويعلّم النتيجة بأنها صادفت حلقة.
 2. **ميزانيتان.** في `EvalConfig` الحقل `max_depth`، وافتراضيه 32، والحقل `max_nodes`، وافتراضيه 10 000. وكل زيارة تفحص الاثنين قبل أن تعمل أي شيء. وتجاوز أيّهما يعيد `MaxDepthExceeded` أو `MaxNodesExceeded`: خطأ، لا نعم أو لا مُخمَّنة أبدًا.
@@ -444,7 +444,7 @@ document:x#blocked@group:g2#member
 **ماذا يحدث.** لإثبات `viewer`، يدخل المقيِّم `g1` ثم `g2`. وداخل `g2` المسار الوحيد يعود إلى `g1`، وهي على المسار النشط، فتعيد `g2` «غير مُثبت» مع علامة الحلقة. ثم تجرّب `g1` المجموعة `g3` فتجد أليس. أليس مشاهدة. والآن يفحص المقيِّم `blocked`، وهي تسأل عن `g2` من جديد.
 
 - **الذاكرة التي تخبّئ كل شيء** حفظت «أليس ليست في `g2`» من الزيارة الأولى، فتعيد استعماله وتجيب `allowed: true`، في 7 زيارات. وهذا خطأ: `g2` تحوي `g1`، و`g1` تحوي `g3`، و`g3` تحوي أليس.
-- **`bayt-rebac`** لم تخبّئ ذلك الجواب أصلًا، لأن حلقة قُطعت تحته. فتقيّم `g2` من جديد، وليس على المسار النشط الآن إلا علاقات المستند نفسه، فتجد أليس عبر `g1` و`g3`، وتجيب `allowed: false`، في 9 زيارات.
+- **`opensecond-rebac`** لم تخبّئ ذلك الجواب أصلًا، لأن حلقة قُطعت تحته. فتقيّم `g2` من جديد، وليس على المسار النشط الآن إلا علاقات المستند نفسه، فتجد أليس عبر `g1` و`g3`، وتجيب `allowed: false`، في 9 زيارات.
 
 **المُخرج.** الذاكرة الساذجة تفشل *مفتوحةً*: يدخل مستخدم محظور. والقاعدة في ADR-0001، لا تخبّئ إلا حين تكون `hit_cycle` خاطئة، هي ما يمنع ذلك.
 
@@ -467,7 +467,7 @@ document:x#blocked@group:g2#member
 <details>
 <summary>حين لا يكون للحلقة جواب صحيح واحد</summary>
 
-الحلقات عبر الاتحاد والتقاطع لها معنى معقول واحد: أصغر مجموعة مغلقة تحت القواعد، وقطع الحلقة يحسب ذلك بالضبط. أما الحلقات التي تمرّ *عبر* استبعاد فلا. قاعدة مثل $A = B \setminus A$ تطلب مجموعة تساوي «B ناقص نفسها»، ولا حلّ متسقًا لها إن كان في $B$ أي فاعل. واجهت البرمجة المنطقية هذه المشكلة باسم النفي عبر العودية، والعلاج المعتاد هو التطبيق في طبقات (أبت وبلير ووكر، 1988): لا يجوز لعلاقة أن تطرح إلا علاقات لا تعتمد عليها. و`bayt-rebac` لا تفحص التطبيق في طبقات. إنها تقطع حلقة كهذه على أنها «ليست في المجموعة» داخل الميزانيات، وهذا حتمي لكنه ليس نموذجًا لأي شيء. اجعل الاستبعادات بلا حلقات، كما هي `viewer − blocked`.
+الحلقات عبر الاتحاد والتقاطع لها معنى معقول واحد: أصغر مجموعة مغلقة تحت القواعد، وقطع الحلقة يحسب ذلك بالضبط. أما الحلقات التي تمرّ *عبر* استبعاد فلا. قاعدة مثل $A = B \setminus A$ تطلب مجموعة تساوي «B ناقص نفسها»، ولا حلّ متسقًا لها إن كان في $B$ أي فاعل. واجهت البرمجة المنطقية هذه المشكلة باسم النفي عبر العودية، والعلاج المعتاد هو التطبيق في طبقات (أبت وبلير ووكر، 1988): لا يجوز لعلاقة أن تطرح إلا علاقات لا تعتمد عليها. و`opensecond-rebac` لا تفحص التطبيق في طبقات. إنها تقطع حلقة كهذه على أنها «ليست في المجموعة» داخل الميزانيات، وهذا حتمي لكنه ليس نموذجًا لأي شيء. اجعل الاستبعادات بلا حلقات، كما هي `viewer − blocked`.
 
 </details>
 
@@ -500,7 +500,7 @@ sequenceDiagram
 
 </div>
 
-في `bayt-rebac` الرمز عدد من نوع `u64`. تزيد `TupleStore::write` رقم مراجعة المخزن بمقدار 1 بالضبط حين تغيّر شيئًا، وتسجّل ذلك الرقم `object_zookie` لكل شيء لمسته. وكل نقطة دخول في `Evaluator` تستدعي `ensure_fresh` أولًا: إن أُعطي `min_zookie` وكان رقم مراجعة اللقطة أصغر، أعادت `StaleSnapshot { required, actual }` قبل قراءة صفّ واحد.
+في `opensecond-rebac` الرمز عدد من نوع `u64`. تزيد `TupleStore::write` رقم مراجعة المخزن بمقدار 1 بالضبط حين تغيّر شيئًا، وتسجّل ذلك الرقم `object_zookie` لكل شيء لمسته. وكل نقطة دخول في `Evaluator` تستدعي `ensure_fresh` أولًا: إن أُعطي `min_zookie` وكان رقم مراجعة اللقطة أصغر، أعادت `StaleSnapshot { required, actual }` قبل قراءة صفّ واحد.
 
 في الحالة الافتتاحية المراجعات الثلاث هي 1، الكتابة الأولى، و2، استعمال رابط المشاركة، و3، إخراج طارق. والنسخة المأخوذة قبل الإخراج عند المراجعة 2، فالفحص الذي يطلب 3 يُرفض. ودون هذا الطلب، تجيب النسخة نفسها `allowed: true` عن طارق، وهذا هو الشذوذ بعينه. وبعد التشغيل تكون الأختام: `team:design` عند 3، و`launch-notes` عند 2، والمساحة والمؤسسة و`exec-private` عند 1.
 
@@ -551,11 +551,11 @@ stateDiagram-v2
 
 في المثال العملي كتب استعمال الصديق `conversation:launch-notes#viewer@user:external-friend` عند Zookie 2 وترك 0 استعمالات، وأخذ تكرار `user:intruder` الردّ `UsesExhausted`، وبقي المخزن عند المراجعة 2. ويشغّل `law_6_share_link_use_linearity_and_revocation` تسلسلات عشوائية من أسرار صحيحة وخاطئة وإبطالات وقيم ساعة، ويتحقق بعد كل واحدة من أن المخزن والعدّادات تغيّرت حين يجب بالضبط.
 
-**أين يتوقف الإبطال.** الاستعمال *يكتب صفًّا عاديًا*. وإبطال المنحة بعد ذلك يوقف الاستعمال *التالي*، ولا يزيل الصفّ المكتوب. ولنزع وصول الصديق، يحذف المضيف `conversation:launch-notes#viewer@user:external-friend`، أو يضيف الصديق إلى قائمة `blocked` في المحادثة، فتغلب بغلبة الاستبعاد. وهذا الفصل مقصود: السجلّ يحمل حالة حامل الرابط بانتهائها وميزانيتها، والرسم يحمل العلاقات، ولكلٍّ طريقة واحدة للتراجع. وهي الحدود نفسها التي يرسمها <Term id="capability-revocation" lang="ar">إبطال القدرات</Term> في `bayt-capability`.
+**أين يتوقف الإبطال.** الاستعمال *يكتب صفًّا عاديًا*. وإبطال المنحة بعد ذلك يوقف الاستعمال *التالي*، ولا يزيل الصفّ المكتوب. ولنزع وصول الصديق، يحذف المضيف `conversation:launch-notes#viewer@user:external-friend`، أو يضيف الصديق إلى قائمة `blocked` في المحادثة، فتغلب بغلبة الاستبعاد. وهذا الفصل مقصود: السجلّ يحمل حالة حامل الرابط بانتهائها وميزانيتها، والرسم يحمل العلاقات، ولكلٍّ طريقة واحدة للتراجع. وهي الحدود نفسها التي يرسمها <Term id="capability-revocation" lang="ar">إبطال القدرات</Term> في `opensecond-capability`.
 
 ## 9. براهين تستطيع حفظها: الشهود وبصماتهم
 
-الفحص الذي لا يعيد إلا قيمة منطقية يترك سجلّ التدقيق بلا شيء يقوله. وكل فحص إيجابي في `bayt-rebac` يعيد <Term id="proof-witness" lang="ar">شاهد برهان</Term>، شجرة فيها نوع عقدة لكل عامل: `DirectTuple` و`WildcardTuple` و`UsersetMembership` و`ComputedUserset` و`TupleToUserset`، و`Union` مع رقم فرعه، و`Intersection` مع برهان لكل فرع، و`Exclusion` مع برهان أساسه. والرفض لا يحمل شاهدًا أبدًا: `witness` تكون `Some` حين تكون `allowed` صحيحة بالضبط.
+الفحص الذي لا يعيد إلا قيمة منطقية يترك سجلّ التدقيق بلا شيء يقوله. وكل فحص إيجابي في `opensecond-rebac` يعيد <Term id="proof-witness" lang="ar">شاهد برهان</Term>، شجرة فيها نوع عقدة لكل عامل: `DirectTuple` و`WildcardTuple` و`UsersetMembership` و`ComputedUserset` و`TupleToUserset`، و`Union` مع رقم فرعه، و`Intersection` مع برهان لكل فرع، و`Exclusion` مع برهان أساسه. والرفض لا يحمل شاهدًا أبدًا: `witness` تكون `Some` حين تكون `allowed` صحيحة بالضبط.
 
 **الادعاء (سلامة الشاهد).** كل صفّ يُشار إليه في أي موضع من الشاهد موجود في اللقطة التي حُسب منها.
 
@@ -585,9 +585,9 @@ stateDiagram-v2
 
 والحتمية هي ما يعطي البصمة معناها. يكتب `law_7_evaluation_determinism` الصفوف نفسها بالترتيب وبعكسه، ويمرّر المخزن ذهابًا وإيابًا عبر JSON، ويشترط في كل مرة رمز Zookie نفسه، والأحكام نفسها، والشهود أنفسهم، وعدد الزيارات نفسه، والأشجار الموسّعة نفسها، والقوائم نفسها. ويفحص `law_5_list_objects_check_equivalence` السؤال المعاكس: تعيد `list_objects` بالضبط أشياء النوع التي تقول `check` إنها مسموحة، مرتّبة.
 
-## 10. من يحق له الموافقة: التركيب مع bayt-capability
+## 10. من يحق له الموافقة: التركيب مع opensecond-capability
 
-تجيب `bayt-capability` عن سؤال مختلف: هل يجوز *لهذا الوكيل* أن ينفّذ *هذا الأثر بعينه* الآن؟ وحين لا تغطي أي منحة الطلب، تعيد `ReferenceMonitor::evaluate` القرار `Decision::Elevate(ElevationRequest)`، ولا بد أن يوافق أحد. تتحقق `bayt-capability` من أن الموافِق يحمل `Authority` المطلوبة، لكنها لا تعرف من يُعدّ موافِقًا على غرفة معيّنة في منتجك. هذا سؤال علاقات، وهو بالضبط ما ترمّزه `can_approve`.
+تجيب `opensecond-capability` عن سؤال مختلف: هل يجوز *لهذا الوكيل* أن ينفّذ *هذا الأثر بعينه* الآن؟ وحين لا تغطي أي منحة الطلب، تعيد `ReferenceMonitor::evaluate` القرار `Decision::Elevate(ElevationRequest)`، ولا بد أن يوافق أحد. تتحقق `opensecond-capability` من أن الموافِق يحمل `Authority` المطلوبة، لكنها لا تعرف من يُعدّ موافِقًا على غرفة معيّنة في منتجك. هذا سؤال علاقات، وهو بالضبط ما ترمّزه `can_approve`.
 
 الحزمتان لا تستورد إحداهما الأخرى. كلتاهما دوال خالصة على قيم، فيركّبهما المضيف في بضعة أسطر:
 
@@ -596,14 +596,14 @@ stateDiagram-v2
 ```mermaid
 flowchart TB
     agent["وكيل يطلب تشغيل نشر الإنتاج"]
-    mon["bayt-capability: ReferenceMonitor evaluate"]
+    mon["opensecond-capability: ReferenceMonitor evaluate"]
     elev["Decision Elevate مع ElevationRequest"]
     ask["المضيف: نادية تضغط موافقة في room:prod-deploy"]
-    rebac["bayt-rebac: فحص nadia على can_approve في room:prod-deploy، مع min_zookie"]
+    rebac["opensecond-rebac: فحص nadia على can_approve في room:prod-deploy، مع min_zookie"]
     yes["مسموح، وبصمة الشاهد f0a98fbc"]
     no["مرفوض، والضغطة تُرد"]
     grant["المضيف: ElevationLifecycle grant، لاستعمال واحد وحمولة بعينها"]
-    add["bayt-capability: add_grant، ثم Allow مرة واحدة"]
+    add["opensecond-capability: add_grant، ثم Allow مرة واحدة"]
     chat["دردشة الفريق: من يقرأ المحادثة، عبر can_view"]
     agent --> mon --> elev --> ask --> rebac
     rebac -->|"عضو وموافِق"| yes --> grant --> add
@@ -649,7 +649,7 @@ flowchart TB
 ## استعملها
 
 ```rust title="مخطط، وصفوف، وفحص مع Zookie، ورابط مشاركة، و list_objects (من ملف README)"
-use bayt_rebac::{
+use opensecond_rebac::{
     EvalConfig, Evaluator, NamespaceSchema, ObjectRef, RelationName, RewriteExpr,
     SchemaRegistry, ShareGrant, ShareGrantSpec, ShareLedger, ShareTokenId, SubjectRef,
     TupleKey, TupleStore, TypeName, hash_share_token, redeem_share,
@@ -732,11 +732,11 @@ assert_eq!(
 
 ومن هنا:
 
-- [الحزمة](https://github.com/aboudzein/bayt/tree/main/crates/bayt-rebac) وترتيب قراءتها
-- [CONCEPTS.md](https://github.com/aboudzein/bayt/blob/main/crates/bayt-rebac/docs/CONCEPTS.md): النموذج الرسمي، والبراهين وحدودها
-- [ADR-0001](https://github.com/aboudzein/bayt/blob/main/crates/bayt-rebac/docs/ADR-0001-zanzibar-rebac.md): ما تقرر، وما كلّفه
-- [المثال العملي](https://github.com/aboudzein/bayt/blob/main/crates/bayt-rebac/examples/walkthrough.rs): دردشة الفريق وOpenSecond، من أولهما إلى آخرهما
-- [المتجهات الذهبية](https://github.com/aboudzein/bayt/blob/main/crates/bayt-rebac/tests/vectors/golden.json) و[قوانين الخصائص](https://github.com/aboudzein/bayt/blob/main/crates/bayt-rebac/tests/properties.rs)
+- [الحزمة](https://github.com/opensecond/runtime/tree/main/crates/opensecond-rebac) وترتيب قراءتها
+- [CONCEPTS.md](https://github.com/opensecond/runtime/blob/main/crates/opensecond-rebac/docs/CONCEPTS.md): النموذج الرسمي، والبراهين وحدودها
+- [ADR-0001](https://github.com/opensecond/runtime/blob/main/crates/opensecond-rebac/docs/ADR-0001-zanzibar-rebac.md): ما تقرر، وما كلّفه
+- [المثال العملي](https://github.com/opensecond/runtime/blob/main/crates/opensecond-rebac/examples/walkthrough.rs): دردشة الفريق وOpenSecond، من أولهما إلى آخرهما
+- [المتجهات الذهبية](https://github.com/opensecond/runtime/blob/main/crates/opensecond-rebac/tests/vectors/golden.json) و[قوانين الخصائص](https://github.com/opensecond/runtime/blob/main/crates/opensecond-rebac/tests/properties.rs)
 - [شرح القدرات](../capability/)، للنصف الآخر من القسم 10
 - [المصطلحات](../glossary/)
 

@@ -10,7 +10,7 @@ en:
 
     The constant-time way combines the differences of all bytes with OR and looks at the result once, at the end. The `subtle` crate does this and keeps the compiler from turning it back into an early exit.
 
-    Only secrets need it. `bayt-identity` compares secret keys this way; public keys, ids and signatures are known to everyone, so an ordinary comparison gives nothing away.
+    Only secrets need it. `opensecond-runtime-identity` compares secret keys this way; public keys, ids and signatures are known to everyone, so an ordinary comparison gives nothing away.
 ar:
   title: >-
     مقارنة بزمن ثابت
@@ -23,6 +23,6 @@ ar:
 
     الطريقة ذات الزمن الثابت (Constant-time) تجمع فروق كل البايتات، ثم تنظر إلى النتيجة مرة واحدة في النهاية. مكتبة `subtle` تفعل هذا، وتمنع المترجم من إعادتها إلى مقارنة تتوقف مبكرًا.
 
-    الأسرار وحدها تحتاج هذا. `bayt-identity` تقارن المفاتيح السرية بهذه الطريقة. أما المفاتيح العامة والمعرّفات والتوقيعات فيعرفها الجميع، والمقارنة العادية لا تكشف شيئًا.
+    الأسرار وحدها تحتاج هذا. `opensecond-runtime-identity` تقارن المفاتيح السرية بهذه الطريقة. أما المفاتيح العامة والمعرّفات والتوقيعات فيعرفها الجميع، والمقارنة العادية لا تكشف شيئًا.
 related: [zeroize]
 modules: [identity, capability, durable, vault, rebac]

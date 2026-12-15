@@ -6,7 +6,7 @@ en:
   real_life_example: >-
     Upgrading replaces `bin/opensecond` and rewrites `opensecond.service`, but never touches `data/identity.key`. Uninstalling with `KeepData` removes the first two groups and leaves the third.
   full_explanation: |
-    `bayt-install` describes an app with an `AppSpec` made of a `BinaryPlane` (executables, checked by SHA-256 and mode), a `HooksPlane` (one service, browser manifests, CLI shims, URL handlers, legacy items to retire) and a `StatePlane` (`data_dir`, `config_dir`, `state_dir`, `cache_dir` and a `schema_version`).
+    `opensecond-install` describes an app with an `AppSpec` made of a `BinaryPlane` (executables, checked by SHA-256 and mode), a `HooksPlane` (one service, browser manifests, CLI shims, URL handlers, legacy items to retire) and a `StatePlane` (`data_dir`, `config_dir`, `state_dir`, `cache_dir` and a `schema_version`).
 
     The first two planes are derived: the spec can produce them again byte for byte. The third is original, so every rule exists to protect it. `AppSpec::validate` refuses a spec where `bin_dir` or the unit directory overlaps a state directory, or where a managed file sits inside `data_dir` or `config_dir`.
 
@@ -19,7 +19,7 @@ ar:
   real_life_example: >-
     الترقية تستبدل `bin/opensecond` وتعيد كتابة `opensecond.service`، لكنها لا تلمس `data/identity.key` أبدًا. والإزالة بوضع `KeepData` تحذف أول مجموعتين وتترك الثالثة.
   full_explanation: |
-    تصف `bayt-install` التطبيق بـ `AppSpec` من ثلاثة أجزاء: `BinaryPlane` للملفات التنفيذية، ونتحقق منها بالبصمة SHA-256 والصلاحيات، و`HooksPlane` لنقاط الربط مع النظام (خدمة واحدة، وملفات المتصفح، واختصارات سطر الأوامر، ومعالجات الروابط، وبقايا قديمة يجب إيقافها)، و`StatePlane` لمجلدات المستخدم `data_dir` و`config_dir` و`state_dir` و`cache_dir` ومعها رقم الإصدار `schema_version`.
+    تصف `opensecond-install` التطبيق بـ `AppSpec` من ثلاثة أجزاء: `BinaryPlane` للملفات التنفيذية، ونتحقق منها بالبصمة SHA-256 والصلاحيات، و`HooksPlane` لنقاط الربط مع النظام (خدمة واحدة، وملفات المتصفح، واختصارات سطر الأوامر، ومعالجات الروابط، وبقايا قديمة يجب إيقافها)، و`StatePlane` لمجلدات المستخدم `data_dir` و`config_dir` و`state_dir` و`cache_dir` ومعها رقم الإصدار `schema_version`.
 
     أول طبقتين مشتقتان: الوصف يستطيع إنتاجهما من جديد بايتًا ببايت. أما الثالثة فهي الأصل، ولذلك وُجدت كل القواعد لحمايتها. ترفض `AppSpec::validate` أي وصف يتداخل فيه `bin_dir` أو مجلد الخدمة مع مجلدات البيانات، أو يضع ملفًا مُدارًا داخل `data_dir` أو `config_dir`.
 

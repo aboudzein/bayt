@@ -6,7 +6,7 @@ en:
   real_life_example: >-
     The cloud keeps a manifest saying `openai-api-key` is at version 1, epoch 2, with blob digest `cadaf789…`, and the 260-byte sealed blob itself. Neither contains `demo-api-secret-9988aabb` or any key that decrypts it.
   full_explanation: |
-    In `bayt-vault` the cloud stores a `VaultManifest`, one `CloudSlot` per secret with its version, key epoch, the SHA-256 digest of its canonical sealed blob, a tombstone flag and a timestamp, and the sealed blobs themselves. Vault keys reach other devices only inside X25519 envelopes the server can't open.
+    In `opensecond-vault` the cloud stores a `VaultManifest`, one `CloudSlot` per secret with its version, key epoch, the SHA-256 digest of its canonical sealed blob, a tombstone flag and a timestamp, and the sealed blobs themselves. Vault keys reach other devices only inside X25519 envelopes the server can't open.
 
     "Zero-knowledge" here is about secret values, not metadata. The server sees slot names, versions, epochs and timestamps. And being unable to read the vault doesn't stop a server from serving an old copy of it, which is why clients also keep rollback watermarks.
 ar:
@@ -17,7 +17,7 @@ ar:
   real_life_example: >-
     تحفظ السحابة بيانًا يقول إن `openai-api-key` في النسخة 1 والحقبة 2 وبصمة كتلته `cadaf789…`، وتحفظ الكتلة المختومة نفسها وطولها 260 بايتًا. ولا يحوي أيٌّ منهما `demo-api-secret-9988aabb` ولا أي مفتاح يفك تشفيره.
   full_explanation: |
-    في `bayt-vault` تخزّن السحابة بيانًا `VaultManifest`، فيه `CloudSlot` لكل سرّ بنسخته وحقبة مفتاحه وبصمة SHA-256 لكتلته المختومة بترميزها القانوني وعلامة حذف ووقت، وتخزّن الكتل المختومة نفسها. ولا تصل مفاتيح الخزنة إلى الأجهزة الأخرى إلا داخل مغلّفات X25519 لا يستطيع الخادم فتحها.
+    في `opensecond-vault` تخزّن السحابة بيانًا `VaultManifest`، فيه `CloudSlot` لكل سرّ بنسخته وحقبة مفتاحه وبصمة SHA-256 لكتلته المختومة بترميزها القانوني وعلامة حذف ووقت، وتخزّن الكتل المختومة نفسها. ولا تصل مفاتيح الخزنة إلى الأجهزة الأخرى إلا داخل مغلّفات X25519 لا يستطيع الخادم فتحها.
 
     «دون معرفة» هنا تخصّ قيم الأسرار لا البيانات الوصفية. فالخادم يرى أسماء الخانات والنسخ والحقب والأوقات. وعجزه عن قراءة الخزنة لا يمنعه من تقديم نسخة قديمة منها، ولهذا يحفظ كل عميل علامات مائية تمنع الرجوع.
 related: [rollback-protection, device-key-wrapping, envelope-encryption]

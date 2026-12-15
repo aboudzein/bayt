@@ -8,7 +8,7 @@ en:
   full_explanation: |
     A property is a sentence like "after installing, a second reconcile does nothing" or "after a failed migration, the old secret is byte-identical". The `proptest` crate generates inputs from strategies (a platform, a restart policy, random bytes, random timestamps), and when a case fails it shrinks it to the smallest input that still fails.
 
-    This only works cheaply when the code under test does no real I/O. `bayt-install` plans against `&impl HostView`, so an in-memory `FakeHost` stands in for a whole machine, and each case runs in well under a second and gives the same result every run.
+    This only works cheaply when the code under test does no real I/O. `opensecond-install` plans against `&impl HostView`, so an in-memory `FakeHost` stands in for a whole machine, and each case runs in well under a second and gives the same result every run.
 ar:
   title: >-
     الاختبار بالخصائص (Property-based testing)
@@ -19,6 +19,6 @@ ar:
   full_explanation: |
     الخاصية جملة مثل «بعد التثبيت، المطابقة الثانية لا تفعل شيئًا» أو «بعد ترحيل فاشل، السر القديم مطابق بايتًا ببايت». تولّد مكتبة `proptest` المدخلات من استراتيجيات (منصة، وسياسة إعادة تشغيل، وبايتات عشوائية، وأوقات عشوائية)، وإذا فشلت حالة تصغّرها إلى أصغر مدخل ما زال يفشل.
 
-    هذا رخيص فقط عندما لا يقوم الكود المختبَر بإدخال وإخراج حقيقي. تخطط `bayt-install` على `&impl HostView`، فيقوم `FakeHost` في الذاكرة مقام جهاز كامل، وتنتهي كل حالة في أقل من ثانية بكثير، وتعطي النتيجة نفسها في كل تشغيل.
+    هذا رخيص فقط عندما لا يقوم الكود المختبَر بإدخال وإخراج حقيقي. تخطط `opensecond-install` على `&impl HostView`، فيقوم `FakeHost` في الذاكرة مقام جهاز كامل، وتنتهي كل حالة في أقل من ثانية بكثير، وتعطي النتيجة نفسها في كل تشغيل.
 related: [idempotent-reconciliation, sans-io-crypto]
 modules: [install, capability, durable, vault, rebac, fleet, agent-turn]

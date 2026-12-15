@@ -8,7 +8,7 @@ en:
   full_explanation: |
     SHA-256 is a cryptographic hash function from the SHA-2 family, standardised by NIST. It has been studied for more than twenty years without a practical attack on its full version.
 
-    `bayt-identity` uses it to turn a public key into an id, and keeps the first 160 of its 256 bits. Cutting a good hash short is safe as long as what remains is long enough for its purpose.
+    `opensecond-runtime-identity` uses it to turn a public key into an id, and keeps the first 160 of its 256 bits. Cutting a good hash short is safe as long as what remains is long enough for its purpose.
 
     A hash doesn't hide something that is easy to guess. Whoever has the hash of a short pairing code can hash every possible code and compare.
 ar:
@@ -21,7 +21,7 @@ ar:
   full_explanation: |
     اسمها اختصار Secure Hash Algorithm، أي خوارزمية بصمة آمنة، والرقم 256 هو طول الناتج بالبت. وضعها المعهد الأمريكي للمعايير NIST، ودرسها الباحثون أكثر من عشرين سنة دون هجوم عملي على نسختها الكاملة.
 
-    تستخدمها `bayt-identity` لتحويل المفتاح العام إلى معرّف، وتأخذ أول 160 بت من أصل 256. تقصير بصمة جيدة آمن ما دام الباقي طويلًا بما يكفي لغرضه.
+    تستخدمها `opensecond-runtime-identity` لتحويل المفتاح العام إلى معرّف، وتأخذ أول 160 بت من أصل 256. تقصير بصمة جيدة آمن ما دام الباقي طويلًا بما يكفي لغرضه.
 
     البصمة لا تخفي شيئًا يسهل تخمينه. من معه بصمة رمز ربط قصير يستطيع حساب بصمة كل الرموز الممكنة ومقارنتها.
 related: [second-preimage, birthday-bound, dns-label-machine-id]

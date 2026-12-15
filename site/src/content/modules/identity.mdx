@@ -1,10 +1,10 @@
 ---
 title: "Who is answering? Machine identity without a middleman"
-crateName: "bayt-identity"
+crateName: "opensecond-runtime-identity"
 description: "How a phone makes sure it reached its own server at home through a relay it doesn't trust: one key, a name computed from it, and signed statements with exactly one meaning."
 date: 2026-12-10
 status: "live"
-repoPath: "crates/bayt-identity"
+repoPath: "crates/opensecond-runtime-identity"
 lang: "en"
 ---
 
@@ -12,7 +12,7 @@ import Term from '../../components/Term.astro';
 
 Your phone is in a café. Your server is at home, behind a router that accepts no connections from outside. The two meet at a public <Term id="relay">relay</Term>, a server that neither of them has a reason to trust. An answer comes back. Was it your server that answered?
 
-`bayt-identity` is a small Rust crate that settles that question, with no certificate authority and no account. Hover over a dotted word, or tap it, for a short explanation.
+`opensecond-runtime-identity` is a small Rust crate that settles that question, with no certificate authority and no account. Hover over a dotted word, or tap it, for a short explanation.
 
 ## A real case first
 
@@ -84,7 +84,7 @@ And these are the 127 bytes that were signed:
 The key is the first test key of RFC 8032, the Ed25519 standard, so you can repeat this with any library. Its private half is public: never use it for anything real. To print all of it yourself:
 
 ```sh
-cargo run -p bayt-identity --example walkthrough
+cargo run -p opensecond-runtime-identity --example walkthrough
 ```
 
 </details>
@@ -125,7 +125,7 @@ flowchart TB
         clock["Clock"]
         store["Key file"]
     end
-    subgraph crate["bayt-identity (no I/O)"]
+    subgraph crate["opensecond-runtime-identity (no I/O)"]
         keys["Keys<br/>Ed25519"]
         id["Machine id<br/>SHA-256"]
         st["Statements<br/>one encoding"]
@@ -576,7 +576,7 @@ It covers swapping one field, replaying across kinds of statement, and replaying
 The same 32-byte key, used with the namespace `bayt` and with the namespace `example`:
 
 ```text
-bayt      wbevqa4zoz3epcxkvfxrq45nuu6kbou6
+runtime      wbevqa4zoz3epcxkvfxrq45nuu6kbou6
 example   kohnlucrpecg34wnkrascwezi5l22qs3
 ```
 
@@ -601,7 +601,7 @@ The space ends the namespace. If spaces were allowed, the namespace `a` with the
 In Rust the namespace is part of the type. Your product picks its own once, and mixing up two products' ids doesn't compile:
 
 ```rust title="Your own namespace"
-use bayt_identity::{Namespace, ProtocolDomain, scoped};
+use opensecond_runtime_identity::{Namespace, ProtocolDomain, scoped};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Example {}
@@ -762,7 +762,7 @@ The order matters. The handover must be signed, and v1 switched off, *before* Ed
 ## Use it
 
 ```rust title="Ask, sign, check"
-use bayt_identity::{
+use opensecond_runtime_identity::{
     Host, Nonce, ProbeStatement, Reached, Scheme, SecretKey,
 };
 
@@ -785,7 +785,7 @@ key.verify(&question, &signature)?; // and it signed this very question
 
 From here:
 
-- [The crate](https://github.com/aboudzein/bayt/tree/main/crates/bayt-identity) and the order to read it in
-- [CONCEPTS.md](https://github.com/aboudzein/bayt/blob/main/crates/bayt-identity/docs/CONCEPTS.md): the precise statements, the full proof and the references
-- [ADR-0001](https://github.com/aboudzein/bayt/blob/main/crates/bayt-identity/docs/ADR-0001-domain-separated-machine-identity.md): what was decided, and what it costs
+- [The crate](https://github.com/opensecond/runtime/tree/main/crates/opensecond-runtime-identity) and the order to read it in
+- [CONCEPTS.md](https://github.com/opensecond/runtime/blob/main/crates/opensecond-runtime-identity/docs/CONCEPTS.md): the precise statements, the full proof and the references
+- [ADR-0001](https://github.com/opensecond/runtime/blob/main/crates/opensecond-runtime-identity/docs/ADR-0001-domain-separated-machine-identity.md): what was decided, and what it costs
 - [The glossary](../glossary/)

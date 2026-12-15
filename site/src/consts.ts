@@ -1,9 +1,9 @@
 export const SITE = {
-  title: 'Bayt',
+  title: 'OpenSecond Runtime',
   description:
     'Standalone Rust systems primitives, written to be read: who a machine is, whom it trusts, and what crosses the wire.',
   author: 'aboudzein',
-  github: 'https://github.com/aboudzein/bayt',
+  github: 'https://github.com/opensecond/runtime',
   blog: 'https://aboudzein.github.io',
   basePath: '',
 };

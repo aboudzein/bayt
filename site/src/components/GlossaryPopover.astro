@@ -26,7 +26,7 @@ const labels =
 
 <script
   type="application/json"
-  id="bayt-glossary-data"
+  id="runtime-glossary-data"
   data-lang={lang}
   data-close-label={labels.close}
   data-example-label={labels.example}
@@ -36,7 +36,7 @@ const labels =
 
 <script>
   (() => {
-    const dataEl = document.getElementById('bayt-glossary-data');
+    const dataEl = document.getElementById('runtime-glossary-data');
     if (!dataEl || dataEl.dataset.initialized === 'true') return;
     dataEl.dataset.initialized = 'true';
 

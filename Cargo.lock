@@ -38,115 +38,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2af50177e190e07a26ab74f8b1efbfe2ef87da2116221318cb1c2e82baf7de06"
 
 [[package]]
-name = "bayt-agent-turn"
-version = "0.1.0"
-dependencies = [
- "proptest",
- "serde",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
-name = "bayt-capability"
-version = "0.1.0"
-dependencies = [
- "data-encoding",
- "proptest",
- "serde",
- "serde_json",
- "sha2",
- "subtle",
- "thiserror",
-]
-
-[[package]]
-name = "bayt-durable"
-version = "0.1.0"
-dependencies = [
- "data-encoding",
- "proptest",
- "serde",
- "serde_json",
- "sha2",
- "subtle",
- "thiserror",
-]
-
-[[package]]
-name = "bayt-fleet"
-version = "0.1.0"
-dependencies = [
- "data-encoding",
- "proptest",
- "serde",
- "serde_json",
- "sha2",
- "subtle",
- "thiserror",
-]
-
-[[package]]
-name = "bayt-identity"
-version = "0.1.0"
-dependencies = [
- "data-encoding",
- "ed25519-dalek",
- "form_urlencoded",
- "getrandom 0.2.17",
- "idna",
- "proptest",
- "serde",
- "serde_json",
- "sha2",
- "subtle",
- "thiserror",
- "zeroize",
-]
-
-[[package]]
-name = "bayt-install"
-version = "0.1.0"
-dependencies = [
- "proptest",
- "serde",
- "serde_json",
- "sha2",
- "thiserror",
-]
-
-[[package]]
-name = "bayt-rebac"
-version = "0.1.0"
-dependencies = [
- "data-encoding",
- "proptest",
- "serde",
- "serde_json",
- "sha2",
- "subtle",
- "thiserror",
-]
-
-[[package]]
-name = "bayt-vault"
-version = "0.1.0"
-dependencies = [
- "argon2",
- "chacha20poly1305",
- "data-encoding",
- "hkdf",
- "proptest",
- "serde",
- "serde_json",
- "sha2",
- "subtle",
- "thiserror",
- "x25519-dalek",
- "zeroize",
-]
-
-[[package]]
 name = "bit-set"
 version = "0.11.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -657,6 +548,115 @@ name = "once_cell"
 version = "1.21.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
+
+[[package]]
+name = "opensecond-agent-turn"
+version = "0.1.0"
+dependencies = [
+ "proptest",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "opensecond-capability"
+version = "0.1.0"
+dependencies = [
+ "data-encoding",
+ "proptest",
+ "serde",
+ "serde_json",
+ "sha2",
+ "subtle",
+ "thiserror",
+]
+
+[[package]]
+name = "opensecond-durable"
+version = "0.1.0"
+dependencies = [
+ "data-encoding",
+ "proptest",
+ "serde",
+ "serde_json",
+ "sha2",
+ "subtle",
+ "thiserror",
+]
+
+[[package]]
+name = "opensecond-fleet"
+version = "0.1.0"
+dependencies = [
+ "data-encoding",
+ "proptest",
+ "serde",
+ "serde_json",
+ "sha2",
+ "subtle",
+ "thiserror",
+]
+
+[[package]]
+name = "opensecond-install"
+version = "0.1.0"
+dependencies = [
+ "proptest",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror",
+]
+
+[[package]]
+name = "opensecond-rebac"
+version = "0.1.0"
+dependencies = [
+ "data-encoding",
+ "proptest",
+ "serde",
+ "serde_json",
+ "sha2",
+ "subtle",
+ "thiserror",
+]
+
+[[package]]
+name = "opensecond-runtime-identity"
+version = "0.1.0"
+dependencies = [
+ "data-encoding",
+ "ed25519-dalek",
+ "form_urlencoded",
+ "getrandom 0.2.17",
+ "idna",
+ "proptest",
+ "serde",
+ "serde_json",
+ "sha2",
+ "subtle",
+ "thiserror",
+ "zeroize",
+]
+
+[[package]]
+name = "opensecond-vault"
+version = "0.1.0"
+dependencies = [
+ "argon2",
+ "chacha20poly1305",
+ "data-encoding",
+ "hkdf",
+ "proptest",
+ "serde",
+ "serde_json",
+ "sha2",
+ "subtle",
+ "thiserror",
+ "x25519-dalek",
+ "zeroize",
+]
 
 [[package]]
 name = "password-hash"

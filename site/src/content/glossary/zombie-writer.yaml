@@ -8,7 +8,7 @@ en:
   full_explanation: |
     Processes stop for many reasons that look like death from outside: garbage-collection pauses, a suspended laptop, a virtual machine being migrated, a network partition. When the process resumes, its last view of the world is stale, and any write it was about to make may now overwrite someone else's work. This is split brain: two workers both acting as the owner.
 
-    `bayt-durable` can't stop a zombie from running, but it stops every write that goes through its checks. A zombie carries an old fencing token, and `verify_active_holder` refuses it with `StaleFence` before looking at anything else. Writes that bypass the crate, such as a direct file write or API call, must check the fence themselves.
+    `opensecond-durable` can't stop a zombie from running, but it stops every write that goes through its checks. A zombie carries an old fencing token, and `verify_active_holder` refuses it with `StaleFence` before looking at anything else. Writes that bypass the crate, such as a direct file write or API call, must check the fence themselves.
 ar:
   title: >-
     الكاتب الميت-الحي (Zombie writer)
@@ -19,6 +19,6 @@ ar:
   full_explanation: |
     تتوقف العمليات لأسباب كثيرة تبدو من الخارج كالموت: توقف جامع المهملات، أو حاسوب محمول نائم، أو آلة افتراضية تُنقل، أو انقطاع في الشبكة. وحين تعود العملية تكون صورتها عن العالم قديمة، وأي كتابة كانت على وشك تنفيذها قد تمسح الآن عمل غيرها. هذا هو «انقسام الدماغ»: عاملان يتصرف كل منهما كأنه المالك.
 
-    لا تستطيع `bayt-durable` منع العامل الميت-الحي من العمل، لكنها توقف كل كتابة تمر عبر فحوصها. فهو يحمل رمز سياج قديمًا، وترفضه `verify_active_holder` بالخطأ `StaleFence` قبل أن تنظر في أي شيء آخر. أما الكتابات التي تتجاوز الحزمة، ككتابة ملف أو استدعاء واجهة برمجية مباشرة، فعليها أن تفحص السياج بنفسها.
+    لا تستطيع `opensecond-durable` منع العامل الميت-الحي من العمل، لكنها توقف كل كتابة تمر عبر فحوصها. فهو يحمل رمز سياج قديمًا، وترفضه `verify_active_holder` بالخطأ `StaleFence` قبل أن تنظر في أي شيء آخر. أما الكتابات التي تتجاوز الحزمة، ككتابة ملف أو استدعاء واجهة برمجية مباشرة، فعليها أن تفحص السياج بنفسها.
 related: [fencing-token, time-bounded-lease]
 modules: [durable]

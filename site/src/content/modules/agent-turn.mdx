@@ -1,10 +1,10 @@
 ---
 title: "Who speaks next: routing turns between agents that share a conversation"
-crateName: "bayt-agent-turn"
+crateName: "opensecond-agent-turn"
 description: "How a server decides which agents answer a message, what each one reads, which session it runs in and when agents must stop talking to each other: participation modes, mention precedence, at-least-once cursors, bounded slices, lanes, single flight and a hop limit."
 date: 2026-12-15
 status: "live"
-repoPath: "crates/bayt-agent-turn"
+repoPath: "crates/opensecond-agent-turn"
 lang: "en"
 ---
 
@@ -14,7 +14,7 @@ A team channel, `#launch`, has one person in it today, Dana, and three AI agents
 
 Dana writes "Draft the launch note for Thursday." Who answers? While the assistant is still writing, Dana sends two more messages. Should it answer each one, one after the other? The critic and the scribe start arguing with each other by `@mention`. When do they stop? The assistant's model call fails half-way. Is Dana's message lost? And the critic runs one model session across every public channel to save tokens. What happens when `#launch` turns private?
 
-`bayt-agent-turn` is a small Rust crate that answers these questions for every message, with no I/O of its own. It never calls a model or reads a database. It takes the channel, its agents and the message log as values, and returns one decision per agent. Hover over a dotted word, or tap it, for a short explanation.
+`opensecond-agent-turn` is a small Rust crate that answers these questions for every message, with no I/O of its own. It never calls a model or reads a database. It takes the channel, its agents and the message log as values, and returns one decision per agent. Hover over a dotted word, or tap it, for a short explanation.
 
 ## A real case first
 
@@ -118,7 +118,7 @@ sequenceDiagram
 To print every value in this case yourself:
 
 ```sh
-cargo run -p bayt-agent-turn --example walkthrough
+cargo run -p opensecond-agent-turn --example walkthrough
 ```
 
 ## The crate in one picture
@@ -132,7 +132,7 @@ flowchart TB
     msg["new message or event"]
     host["Server: loads roster, log, verdicts; runs models"]
     perc["relevance model: respond or quiet"]
-    core["bayt-agent-turn: pure decisions"]
+    core["opensecond-agent-turn: pure decisions"]
     start["Start: lane, agent, slice"]
     queue["Queue: pending mark"]
     skip["Skip: reason"]
@@ -151,7 +151,7 @@ flowchart TB
 
 </div>
 
-That makes the core <Term id="sans-io-crypto">sans-I/O</Term>, like the rest of Bayt. There is no clock and no global state. The router's whole state is three tables (read cursors, busy lanes and loop budgets), and it is plain data that round-trips through serde, so a server can save it next to its messages and a test can replay a day of conversation and get the same decisions.
+That makes the core <Term id="sans-io-crypto">sans-I/O</Term>, like the rest of OpenSecond Runtime. There is no clock and no global state. The router's whole state is three tables (read cursors, busy lanes and loop budgets), and it is plain data that round-trips through serde, so a server can save it next to its messages and a test can replay a day of conversation and get the same decisions.
 
 The rest of this page takes the ideas one at a time.
 
@@ -432,13 +432,13 @@ Every guarantee above rests on an assumption. This is what breaks each one:
 - **A turn is never finished.** A lane stays busy until `finish_turn`. After a restart, the server must end every turn that was running with `Interrupted`, or those lanes never start again.
 - **The relevance model is wrong.** A `listen` agent answers whenever the server says "respond". The crate can't tell a good verdict from a bad one.
 - **The conversation tree is bigger than one conversation.** The turn budget is per conversation. An agent that answers in a Thread starts counting in the Thread's budget, not its parent's.
-- **Access control is elsewhere.** The router assumes the roster is right and that a Thread's `has_guests` flag is true. Who may read what is a relationship check, such as `bayt-rebac`, and it must run before the router is asked.
+- **Access control is elsewhere.** The router assumes the roster is right and that a Thread's `has_guests` flag is true. Who may read what is a relationship check, such as `opensecond-rebac`, and it must run before the router is asked.
 - **There is a bug.** The crate has unit tests, property laws, a walkthrough and seeded faults that the laws catch. It has had no independent audit.
 
 ## Use it
 
 ```rust title="Route, queue, finish and resume (from the README)"
-use bayt_agent_turn::{
+use opensecond_agent_turn::{
     AgentId, Decision, LanePolicy, ListenVerdict, ListenVerdicts, MessageId, MessageMeta,
     ParticipationMode, PersonId, Roster, ScopeContext, ScopeId, SkipReason, SpaceId,
     TurnOutcome, TurnRequest, TurnRouter, Visibility,
@@ -494,11 +494,11 @@ assert!(matches!(
 
 From here:
 
-- [The crate](https://github.com/aboudzein/bayt/tree/main/crates/bayt-agent-turn) and the order to read it in
-- [CONCEPTS.md](https://github.com/aboudzein/bayt/blob/main/crates/bayt-agent-turn/docs/CONCEPTS.md): the formal model, the proofs and their limits
-- [ADR-0001](https://github.com/aboudzein/bayt/blob/main/crates/bayt-agent-turn/docs/ADR-0001-turn-routing.md): what was decided, and what it costs
-- [The walkthrough](https://github.com/aboudzein/bayt/blob/main/crates/bayt-agent-turn/examples/walkthrough.rs): every step of the opening case, end to end
-- [The property laws](https://github.com/aboudzein/bayt/blob/main/crates/bayt-agent-turn/tests/properties.rs)
+- [The crate](https://github.com/opensecond/runtime/tree/main/crates/opensecond-agent-turn) and the order to read it in
+- [CONCEPTS.md](https://github.com/opensecond/runtime/blob/main/crates/opensecond-agent-turn/docs/CONCEPTS.md): the formal model, the proofs and their limits
+- [ADR-0001](https://github.com/opensecond/runtime/blob/main/crates/opensecond-agent-turn/docs/ADR-0001-turn-routing.md): what was decided, and what it costs
+- [The walkthrough](https://github.com/opensecond/runtime/blob/main/crates/opensecond-agent-turn/examples/walkthrough.rs): every step of the opening case, end to end
+- [The property laws](https://github.com/opensecond/runtime/blob/main/crates/opensecond-agent-turn/tests/properties.rs)
 - [The glossary](../glossary/)
 
 ## References

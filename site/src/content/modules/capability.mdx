@@ -1,10 +1,10 @@
 ---
 title: "Ask before it matters: capability authority for agents that act"
-crateName: "bayt-capability"
+crateName: "opensecond-capability"
 description: "How an agent's actions are allowed, refused or sent to the owner without ambient authority: unforgeable grants that only narrow, a fixed core no policy can loosen, approvals bound to exact SHA-256 bytes, hidden characters made visible, single use, revocation, and spend caps."
 date: 2026-12-12
 status: "live"
-repoPath: "crates/bayt-capability"
+repoPath: "crates/opensecond-capability"
 lang: "en"
 ---
 
@@ -14,7 +14,7 @@ An agent is working on a task for you. It has read your repository, run the test
 
 Two characters on that card were invisible. One sat inside the word *password*, where it hid the word from a keyword check. The other sat inside the destination, where it changes the order in which the screen draws the letters. And if the agent edits one byte after you approve, is your approval still good?
 
-`bayt-capability` is a small Rust crate that answers these questions with no I/O of its own. Every action is a value, an `EffectRequest`. One pure function decides whether it is allowed, refused, or needs a person. Hover over a dotted word, or tap it, for a short explanation.
+`opensecond-capability` is a small Rust crate that answers these questions with no I/O of its own. Every action is a value, an `EffectRequest`. One pure function decides whether it is allowed, refused, or needs a person. Hover over a dotted word, or tap it, for a short explanation.
 
 ## A real case first
 
@@ -90,7 +90,7 @@ The digest is SHA-256 over a <Term id="canonical-encoding">canonical encoding</T
 The invisible characters are in the bytes: `e2 80 ae` is U+202E in UTF-8, `e2 80 8b` is U+200B. They are hidden on the screen, not in the digest. To print every value on this page yourself:
 
 ```sh
-cargo run -p bayt-capability --example walkthrough
+cargo run -p opensecond-capability --example walkthrough
 ```
 
 </details>
@@ -129,7 +129,7 @@ The crate itself never asks anyone. It returns a value, and your program decides
 flowchart TB
     clock["Your program: now, in seconds"]
     store["Your program: grants, revocations, ledger"]
-    core["bayt-capability: evaluate, pure"]
+    core["opensecond-capability: evaluate, pure"]
     dec["Decision: Allow, Deny or Elevate"]
     run["Your program: run it, refuse it, or ask the owner"]
     clock --> core
@@ -140,7 +140,7 @@ flowchart TB
 
 </div>
 
-That makes the core <Term id="sans-io-crypto">sans-I/O</Term>, like the rest of Bayt. It opens no files, makes no network calls, keeps no global state, and never reads the system clock. Every function that depends on time takes `now: u64`. The rest of this page takes the ideas one at a time.
+That makes the core <Term id="sans-io-crypto">sans-I/O</Term>, like the rest of OpenSecond Runtime. It opens no files, makes no network calls, keeps no global state, and never reads the system clock. Every function that depends on time takes `now: u64`. The rest of this page takes the ideas one at a time.
 
 ## 1. Authority you hold, not authority you are
 
@@ -184,7 +184,7 @@ sequenceDiagram
 
 Under an ACL the question would be "is the agent allowed to send messages?", and the answer would be yes. Under capabilities the question is "does the agent hold a token for *this* action?" A job grant for `task:5572` that allows `ExternalSend` does not cover a `Credential` effect, and no job grant can: the fixed core refuses them (section 4).
 
-Miller (2006) made the point general: when authority travels only along references that were explicitly handed over, you can reason about what a component can do by looking at what it was given. In `bayt-capability` those references are <Term id="object-capability">object capabilities</Term> called `CapabilityGrant`:
+Miller (2006) made the point general: when authority travels only along references that were explicitly handed over, you can reason about what a component can do by looking at what it was given. In `opensecond-capability` those references are <Term id="object-capability">object capabilities</Term> called `CapabilityGrant`:
 
 ```rust title="A grant, field by field (src/grant.rs)"
 pub struct CapabilityGrant {
@@ -228,7 +228,7 @@ No. `check_request_coverage` compares `req.scope_id.as_ref()` with `Some(scope_i
 
 Anderson (1972) wrote a planning study for the U.S. Air Force that named the three properties a <Term id="reference-monitor">reference monitor</Term> must have. Here is how `ReferenceMonitor` meets each one:
 
-| Anderson's property | Meaning | In `bayt-capability` |
+| Anderson's property | Meaning | In `opensecond-capability` |
 | --- | --- | --- |
 | complete mediation | every access is checked | `evaluate` before running; `commit_authorized_effect` re-checks revocation, caps, the grant and the digest before counting a use |
 | tamper resistance | what is checked can't change the checker | fixed-core rules re-validated by `set_rule`, `from_rules`, `ReferenceMonitor::new` and on JSON deserialization |
@@ -459,7 +459,7 @@ Neither `p` nor `assword` is on any list, and the request would stay `ExternalSe
 
 ## 5. One approval, one exact set of bytes
 
-An approval means "I agree to *this*". What exactly is *this*? If it is a description, such as "a message to the ops channel", then an agent can change the message after approval and still fit the description. `bayt-capability` takes the strictest answer: *this* is one sequence of bytes, named by its <Term id="sha-256">SHA-256</Term> digest. That is <Term id="exact-payload-binding">exact-payload binding</Term>.
+An approval means "I agree to *this*". What exactly is *this*? If it is a description, such as "a message to the ops channel", then an agent can change the message after approval and still fit the description. `opensecond-capability` takes the strictest answer: *this* is one sequence of bytes, named by its <Term id="sha-256">SHA-256</Term> digest. That is <Term id="exact-payload-binding">exact-payload binding</Term>.
 
 ### The encoding
 
@@ -773,14 +773,14 @@ Every guarantee above rests on an assumption. This is what breaks each one:
 - **The classifier only knows English keywords.** `raise_effect` handles ASCII words and phrases, currency symbols and codes, and hidden characters. A request in another language, such as Arabic or French, a password spelled with spaces or as `p-a-s-s-w-o-r-d`, text inside an image, or a base64 blob is not raised. For channels that carry untrusted text, keep policy at `Owner` or a named `Issuer`, not `Autonomous`.
 - **The clock goes backwards.** `now` is supplied by the caller. Roll it back and expired windows `[issued_at, expires_at)` open again.
 - **State is lost.** `uses_consumed`, the `RevocationSet` and the `BudgetLedger` live in memory. If a process restarts without persisting them, a single-use grant can be replayed and a monthly cap resets.
-- **The decider is who they say they are.** `ElevationLifecycle::grant` trusts the `decider: Authority` it is given. Authenticating the owner's tap, with `bayt-identity` signatures or an authenticated session, happens before this crate is called.
+- **The decider is who they say they are.** `ElevationLifecycle::grant` trusts the `decider: Authority` it is given. Authenticating the owner's tap, with `opensecond-runtime-identity` signatures or an authenticated session, happens before this crate is called.
 - **Lineage needs the parents.** `commit_use` counts uses on ancestors it can see. Register a child without its parent, and only the child's own counter is tracked.
 - **There is a bug.** The crate has unit tests, golden vectors, property laws and a walkthrough. It has had no independent audit.
 
 ## Use it
 
 ```rust title="Ask, approve once, commit, refuse the replay (from the README)"
-use bayt_capability::{
+use opensecond_capability::{
     Authority, BudgetCap, CurrencyCode, Decision, DEFAULT_GRANTED_TTL_SECS,
     DEFAULT_PENDING_TTL_SECS, EffectClass, EffectRequest, ElevationLifecycle, GrantId,
     MoneyAmount, PolicyTable, PrincipalId, ReferenceMonitor,
@@ -836,11 +836,11 @@ assert!(matches!(monitor.evaluate(&req, now + 11), Decision::Elevate(_)));
 
 From here:
 
-- [The crate](https://github.com/aboudzein/bayt/tree/main/crates/bayt-capability) and the order to read it in
-- [CONCEPTS.md](https://github.com/aboudzein/bayt/blob/main/crates/bayt-capability/docs/CONCEPTS.md): the formal model, the proofs and their limits
-- [ADR-0001](https://github.com/aboudzein/bayt/blob/main/crates/bayt-capability/docs/ADR-0001-capability-authority.md): what was decided, and what it costs
-- [The walkthrough](https://github.com/aboudzein/bayt/blob/main/crates/bayt-capability/examples/walkthrough.rs): every case on this page, end to end
-- [The golden vectors](https://github.com/aboudzein/bayt/blob/main/crates/bayt-capability/tests/vectors/golden.json) and [the property laws](https://github.com/aboudzein/bayt/blob/main/crates/bayt-capability/tests/properties.rs)
+- [The crate](https://github.com/opensecond/runtime/tree/main/crates/opensecond-capability) and the order to read it in
+- [CONCEPTS.md](https://github.com/opensecond/runtime/blob/main/crates/opensecond-capability/docs/CONCEPTS.md): the formal model, the proofs and their limits
+- [ADR-0001](https://github.com/opensecond/runtime/blob/main/crates/opensecond-capability/docs/ADR-0001-capability-authority.md): what was decided, and what it costs
+- [The walkthrough](https://github.com/opensecond/runtime/blob/main/crates/opensecond-capability/examples/walkthrough.rs): every case on this page, end to end
+- [The golden vectors](https://github.com/opensecond/runtime/blob/main/crates/opensecond-capability/tests/vectors/golden.json) and [the property laws](https://github.com/opensecond/runtime/blob/main/crates/opensecond-capability/tests/properties.rs)
 - [The glossary](../glossary/)
 
 ## References

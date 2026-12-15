@@ -31,14 +31,14 @@ jobs:
       - env:
           RUSTDOCFLAGS: -D warnings
         run: cargo doc --workspace --all-features --no-deps --locked
-      - run: cargo run -p bayt-identity --example walkthrough --locked
-      - run: cargo run -p bayt-install --example walkthrough --locked
-      - run: cargo run -p bayt-capability --example walkthrough --locked
-      - run: cargo run -p bayt-durable --example walkthrough --locked
-      - run: cargo run -p bayt-vault --example walkthrough --locked
-      - run: cargo run -p bayt-rebac --example walkthrough --locked
-      - run: cargo run -p bayt-fleet --example walkthrough --locked
-      - run: cargo run -p bayt-agent-turn --example walkthrough --locked
+      - run: cargo run -p opensecond-runtime-identity --example walkthrough --locked
+      - run: cargo run -p opensecond-install --example walkthrough --locked
+      - run: cargo run -p opensecond-capability --example walkthrough --locked
+      - run: cargo run -p opensecond-durable --example walkthrough --locked
+      - run: cargo run -p opensecond-vault --example walkthrough --locked
+      - run: cargo run -p opensecond-rebac --example walkthrough --locked
+      - run: cargo run -p opensecond-fleet --example walkthrough --locked
+      - run: cargo run -p opensecond-agent-turn --example walkthrough --locked
 
   msrv:
     name: Minimum Rust (1.88)

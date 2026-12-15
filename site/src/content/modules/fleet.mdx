@@ -1,10 +1,10 @@
 ---
 title: "Knowing when a machine is gone: accrual suspicion, hysteresis and deterministic placement"
-crateName: "bayt-fleet"
+crateName: "opensecond-fleet"
 description: "How a coordinator decides a machine is alive, busy or gone with no I/O of its own: the phi accrual failure detector, EWMA smoothing, Schmitt-trigger admission bands, a seven-state node lifecycle, deterministic placement, and reconnect backoff."
 date: 2026-12-13
 status: "live"
-repoPath: "crates/bayt-fleet"
+repoPath: "crates/opensecond-fleet"
 lang: "en"
 ---
 
@@ -14,7 +14,7 @@ Three machines run work for one coordinator. A Linux PC sits on a wired network 
 
 Now the coordinator has heard nothing from a machine for 26 seconds. Is it dead? For the Linux PC, almost certainly: it has never been more than a few milliseconds late. For the MacBook, probably not: 26 seconds is two of its normal swings. A single fixed timeout can't be right for both. And even a live machine may be too busy for new work, or about to be unplugged, or being emptied by its owner for maintenance.
 
-`bayt-fleet` is a small Rust crate that turns heartbeats and machine readings into these decisions, with no I/O of its own. The time is an argument, every decision is a plain value, and the same inputs give the same answer on every machine. Hover over a dotted word, or tap it, for a short explanation.
+`opensecond-fleet` is a small Rust crate that turns heartbeats and machine readings into these decisions, with no I/O of its own. The time is an argument, every decision is a plain value, and the same inputs give the same answer on every machine. Hover over a dotted word, or tap it, for a short explanation.
 
 ## A real case first
 
@@ -88,7 +88,7 @@ sequenceDiagram
     participant L as linux-pc
     participant M as macbook-m4
     participant C as Coordinator
-    participant D as bayt-durable
+    participant D as opensecond-durable
     L->>C: heartbeat every 20 s
     M->>C: heartbeat every 17 or 23 s
     Note over C: +26 s silence, phi 9.01 vs 0.80
@@ -106,7 +106,7 @@ sequenceDiagram
 To print every value in this case yourself:
 
 ```sh
-cargo run -p bayt-fleet --example walkthrough
+cargo run -p opensecond-fleet --example walkthrough
 ```
 
 ## The crate in one picture
@@ -121,11 +121,11 @@ flowchart TB
     r2["runner on macbook-m4: Wi-Fi, battery"]
     r3["runner on workstation-5090: GPU"]
     host["Coordinator host: transport, clock, OS readings"]
-    core["bayt-fleet: pure decisions"]
+    core["opensecond-fleet: pure decisions"]
     ev["FleetEvent values"]
     pl["PlacementOutcome"]
     bo["reconnect_delay_ms: how long a lost runner waits"]
-    dur["bayt-durable: reclaim leases"]
+    dur["opensecond-durable: reclaim leases"]
     r1 -->|"heartbeat + TelemetrySample"| host
     r2 -->|"heartbeat + TelemetrySample"| host
     r3 -->|"heartbeat + TelemetrySample"| host
@@ -138,7 +138,7 @@ flowchart TB
 
 </div>
 
-That makes the core <Term id="sans-io-crypto">sans-I/O</Term>, like the rest of Bayt. Every function that depends on time takes `now_ms: u64`. There is no random number generator and no global state, so a coordinator can replay a day of heartbeats in a test and get the same verdicts it gave live.
+That makes the core <Term id="sans-io-crypto">sans-I/O</Term>, like the rest of OpenSecond Runtime. Every function that depends on time takes `now_ms: u64`. There is no random number generator and no global state, so a coordinator can replay a day of heartbeats in a test and get the same verdicts it gave live.
 
 One `NodeRecord` holds everything the coordinator knows about one machine: its `PhiDetector`, its `EwmaMetrics`, its latest raw `TelemetrySample`, its `AdmissionState`, an `AdminMode` set by the operator, its capability tags and its running jobs. `record_heartbeat` feeds it, `reconcile_node` re-evaluates it at any time, `place_workload` reads a slice of them, and `reconnect_delay_ms` tells a disconnected runner how long to wait. The rest of this page takes the ideas one at a time.
 
@@ -306,7 +306,7 @@ Eight. The smoothed value is $2 + 30 \cdot 0.7^{\,n}$ GiB: 23.0, 16.7, 12.29, 9.
 
 ### Why one alpha, not two
 
-Some systems smooth with two factors, a fast one when the value rises and a slow one when it falls, so they react to trouble quickly and trust recovery slowly. `bayt-fleet` keeps one $\alpha$ and gets the same asymmetry from the next stage instead: a machine *enters* pressure at one threshold and *leaves* it only at a lower one. The smoother removes noise; the band decides. That keeps each stage simple enough to prove things about.
+Some systems smooth with two factors, a fast one when the value rises and a slow one when it falls, so they react to trouble quickly and trust recovery slowly. `opensecond-fleet` keeps one $\alpha$ and gets the same asymmetry from the next stage instead: a machine *enters* pressure at one threshold and *leaves* it only at a lower one. The smoother removes noise; the band decides. That keeps each stage simple enough to prove things about.
 
 ## 4. Two thresholds, no flapping
 
@@ -398,7 +398,7 @@ No. 25% is above the 20% entry line, and only a node already latched would stay 
 
 ## 5. Seven states, and who decides each
 
-A node's state answers one question for the scheduler: may new work go here? `bayt-fleet` derives it from three independent inputs rather than storing it as a flag anyone can set:
+A node's state answers one question for the scheduler: may new work go here? `opensecond-fleet` derives it from three independent inputs rather than storing it as a flag anyone can set:
 
 - **liveness**, from the phi detector: `Alive`, `Suspect` or `Offline`;
 - **admission**, from the hysteresis bands: `Admit` or `Pressured`;
@@ -457,7 +457,7 @@ Every change emits `StateChanged { from, to, at_ms }`. Entering `Suspect` adds `
 FleetEvent::NodeOffline { node_id, phi, stranded_workloads }
 ```
 
-`stranded_workloads` is every job the node was running, sorted, and it is emitted once per offline episode, on the transition, not on every later check. This is the hand-off to `bayt-durable`: its leases on those jobs will expire anyway, but now the coordinator can reclaim them knowingly. The property test `law_5_offline_handoff_completeness` checks that advancing time past the offline threshold produces exactly one such event, with $\varphi \ge 12$ and every active job listed. Because `reconcile_node` recomputes from inputs instead of reacting to edges, it is <Term id="level-triggered-reconciliation">level-triggered</Term>: calling it twice at the same moment emits nothing the second time, and calling it after a coordinator restart finds an offline node offline.
+`stranded_workloads` is every job the node was running, sorted, and it is emitted once per offline episode, on the transition, not on every later check. This is the hand-off to `opensecond-durable`: its leases on those jobs will expire anyway, but now the coordinator can reclaim them knowingly. The property test `law_5_offline_handoff_completeness` checks that advancing time past the offline threshold produces exactly one such event, with $\varphi \ge 12$ and every active job listed. Because `reconcile_node` recomputes from inputs instead of reacting to edges, it is <Term id="level-triggered-reconciliation">level-triggered</Term>: calling it twice at the same moment emits nothing the second time, and calling it after a coordinator restart finds an offline node offline.
 
 **Claim (admission exclusivity).** `accepts_new_work()` is true if and only if the state is `Ready`, and `place_workload` never chooses any other.
 
@@ -565,7 +565,7 @@ $$
 
 Brooker also describes *full jitter*, which draws from $[0, C_n]$ and spreads clients a little better. Equal jitter gives up some of that spread for a guaranteed minimum: a runner never retries immediately after a failure, so even the unluckiest runner gives the coordinator half the ceiling to recover.
 
-The draw is a <Term id="deterministic-backoff">deterministic backoff</Term>, as in `bayt-durable`, but keyed by the node instead of the job:
+The draw is a <Term id="deterministic-backoff">deterministic backoff</Term>, as in `opensecond-durable`, but keyed by the node instead of the job:
 
 $$
 \begin{aligned}
@@ -574,7 +574,7 @@ h &= \text{first 8 bytes, big-endian, of } \mathrm{SHA\text{-}256}\big(\mathrm{p
 \end{aligned}
 $$
 
-where $\mathrm{put}(x)$ is the length of $x$ as 8 big-endian bytes followed by $x$, a <Term id="length-prefix-framing">length prefix</Term>, and the tag provides <Term id="domain-separation">domain separation</Term> from every other hash in Bayt. Different runners land at different points in the range, as with random jitter, but each runner's schedule is reproducible in a test and needs no seed.
+where $\mathrm{put}(x)$ is the length of $x$ as 8 big-endian bytes followed by $x$, a <Term id="length-prefix-framing">length prefix</Term>, and the tag provides <Term id="domain-separation">domain separation</Term> from every other hash in OpenSecond Runtime. Different runners land at different points in the range, as with random jitter, but each runner's schedule is reproducible in a test and needs no seed.
 
 The bars are the ceilings $C_n$, the grey line the floor $\lceil C_n/2 \rceil$, and the coloured lines the actual delays of `linux-pc` (blue), `macbook-m4` (red) and `workstation-5090` (green):
 
@@ -643,10 +643,10 @@ Every guarantee above rests on an assumption. This is what breaks each one:
 
 - **The network changes character suddenly.** The detector assumes the recent gaps describe the next one. If a laptop moves from Ethernet to a congested hotspot, its first delayed heartbeats are judged by a window full of tight LAN gaps, and it may be suspected until the window catches up. The reverse also holds: a machine whose latency grew erratic before it died has a wide $\sigma$, and is declared offline later.
 - **Gaps aren't normal.** The tail is a Gaussian's. Real networks have heavier tails, so very large $\varphi$ values overstate certainty. The thresholds still order machines correctly, but read $\varphi = 12$ as "very suspicious", not as a literal one in a trillion.
-- **The coordinator can't see the whole network.** Heartbeats that reach the coordinator say nothing about a worker that lost its route to the coordinator but can still reach shared storage. `bayt-fleet` does not prevent split-brain. `NodeOffline` must feed into `bayt-durable`, whose <Term id="fencing-token">fencing tokens</Term> stop the cut-off worker's late writes. SWIM-style indirect probes through other members (Das, Gupta and Motivala 2002) reduce wrong suspicions further; that transport lives in the host.
+- **The coordinator can't see the whole network.** Heartbeats that reach the coordinator say nothing about a worker that lost its route to the coordinator but can still reach shared storage. `opensecond-fleet` does not prevent split-brain. `NodeOffline` must feed into `opensecond-durable`, whose <Term id="fencing-token">fencing tokens</Term> stop the cut-off worker's late writes. SWIM-style indirect probes through other members (Das, Gupta and Motivala 2002) reduce wrong suspicions further; that transport lives in the host.
 - **The clock jumps.** `now_ms` comes from the caller. A laptop that sleeps for an hour and passes wall-clock time on waking is declared offline at once. For background job runners that is usually what you want; if not, filter suspend and resume in the host, and use a monotonic clock.
 - **Smoothing lags.** With $\alpha = 0.3$, a sudden fall in free RAM from 32 to 2 GiB takes 8 samples to cross the 4 GiB line. Guards that must react in one sample need a higher $\alpha$, the PSI signals, or a kernel limit.
-- **Two schedulers share a snapshot.** `place_workload` reads a snapshot and reserves nothing. Two schedulers deciding at once from the same snapshot pick the same top node. Serialize placement per coordinator, and pair `assign_workload` with a lease in `bayt-durable`.
+- **Two schedulers share a snapshot.** `place_workload` reads a snapshot and reserves nothing. Two schedulers deciding at once from the same snapshot pick the same top node. Serialize placement per coordinator, and pair `assign_workload` with a lease in `opensecond-durable`.
 - **A runner doesn't report a resource.** A job that needs RAM, video memory or disk is never placed on a node that hasn't reported it. That is deliberate, but a runner that leaves a field out will never get such jobs.
 - **There is a bug.** The crate has unit tests, golden vectors, property laws and a walkthrough. It has had no independent audit.
 
@@ -655,7 +655,7 @@ Every guarantee above rests on an assumption. This is what breaks each one:
 ```rust title="Join, place, lose a node, hand off, reconnect (from the README)"
 use std::collections::BTreeSet;
 
-use bayt_fleet::{
+use opensecond_fleet::{
     CapabilityTag, DEFAULT_EWMA_ALPHA, FleetEvent, HysteresisThresholds, NodeId, NodeRecord,
     NodeState, PhiConfig, ReconnectConfig, TelemetrySample, WorkloadId, WorkloadRequirements,
     place_workload, reconnect_delay_ms, reconcile_node,
@@ -697,7 +697,7 @@ assert_eq!(outcome.chosen.node_id.as_str(), "workstation-5090");
 
 node.assign_workload(WorkloadId::new("job:render-1")?)?;
 
-// Silence past offline_threshold: NodeOffline carries the stranded job for bayt-durable.
+// Silence past offline_threshold: NodeOffline carries the stranded job for opensecond-durable.
 let events = reconcile_node(&mut node, 120_000)?;
 assert!(matches!(
     events.last(),
@@ -711,11 +711,11 @@ assert!((4_000..=8_000).contains(&delay));
 
 From here:
 
-- [The crate](https://github.com/aboudzein/bayt/tree/main/crates/bayt-fleet) and the order to read it in
-- [CONCEPTS.md](https://github.com/aboudzein/bayt/blob/main/crates/bayt-fleet/docs/CONCEPTS.md): the formal model, the invariants and their limits
-- [ADR-0001](https://github.com/aboudzein/bayt/blob/main/crates/bayt-fleet/docs/ADR-0001-phi-accrual-and-fleet-admission.md): what was decided, and what it costs
-- [The walkthrough](https://github.com/aboudzein/bayt/blob/main/crates/bayt-fleet/examples/walkthrough.rs): every step of the opening case, end to end
-- [The golden vectors](https://github.com/aboudzein/bayt/blob/main/crates/bayt-fleet/tests/vectors/golden.json) and [the property laws](https://github.com/aboudzein/bayt/blob/main/crates/bayt-fleet/tests/properties.rs)
+- [The crate](https://github.com/opensecond/runtime/tree/main/crates/opensecond-fleet) and the order to read it in
+- [CONCEPTS.md](https://github.com/opensecond/runtime/blob/main/crates/opensecond-fleet/docs/CONCEPTS.md): the formal model, the invariants and their limits
+- [ADR-0001](https://github.com/opensecond/runtime/blob/main/crates/opensecond-fleet/docs/ADR-0001-phi-accrual-and-fleet-admission.md): what was decided, and what it costs
+- [The walkthrough](https://github.com/opensecond/runtime/blob/main/crates/opensecond-fleet/examples/walkthrough.rs): every step of the opening case, end to end
+- [The golden vectors](https://github.com/opensecond/runtime/blob/main/crates/opensecond-fleet/tests/vectors/golden.json) and [the property laws](https://github.com/opensecond/runtime/blob/main/crates/opensecond-fleet/tests/properties.rs)
 - [The glossary](../glossary/)
 
 ## References

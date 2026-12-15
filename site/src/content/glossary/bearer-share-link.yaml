@@ -6,7 +6,7 @@ en:
   real_life_example: >-
     Samira's link grants `viewer` on `conversation:launch-notes` for one hour and one use. The friend redeems it at `T0 + 120` and the store moves to Zookie 2; `user:intruder`'s replay gets `UsesExhausted`.
   full_explanation: |
-    In `bayt-rebac` a `ShareGrant` names one object and one relation, a window `[issued_at, expires_at)`, and `max_uses`. The ledger stores only the secret's tagged SHA-256, from `hash_share_token`; the host generates at least 128 random bits outside the crate.
+    In `opensecond-rebac` a `ShareGrant` names one object and one relation, a window `[issued_at, expires_at)`, and `max_uses`. The ledger stores only the secret's tagged SHA-256, from `hash_share_token`; the host generates at least 128 random bits outside the crate.
 
     `redeem_share` compares the presented digest against every grant in constant time, then refuses revoked, early, expired and used-up grants, in that order. Only then does it write one direct tuple, `object#relation@redeemer`, and count the use. A failed redemption changes nothing.
 
@@ -19,7 +19,7 @@ ar:
   real_life_example: >-
     رابط سميرة يمنح `viewer` على `conversation:launch-notes` لساعة واحدة ولاستعمال واحد. يستعمله الصديق عند `T0 + 120` فينتقل المخزن إلى Zookie 2، ويتلقى تكرار `user:intruder` الردّ `UsesExhausted`.
   full_explanation: |
-    في `bayt-rebac` يسمّي `ShareGrant` شيئًا واحدًا وعلاقة واحدة، ونافذة زمنية `[issued_at, expires_at)`، و`max_uses`. ولا يحفظ السجلّ إلا بصمة SHA-256 الموسومة للسرّ، من `hash_share_token`، والمضيف يولّد 128 بتًا عشوائيًا على الأقل خارج الحزمة.
+    في `opensecond-rebac` يسمّي `ShareGrant` شيئًا واحدًا وعلاقة واحدة، ونافذة زمنية `[issued_at, expires_at)`، و`max_uses`. ولا يحفظ السجلّ إلا بصمة SHA-256 الموسومة للسرّ، من `hash_share_token`، والمضيف يولّد 128 بتًا عشوائيًا على الأقل خارج الحزمة.
 
     تقارن `redeem_share` البصمة المقدَّمة بكل منحة في زمن ثابت، ثم ترفض المنحة المُبطلة والمبكرة والمنتهية والمستنفدة، بهذا الترتيب. وبعد ذلك فقط تكتب صفًّا مباشرًا واحدًا `object#relation@redeemer` وتحسب الاستعمال. والاستعمال الفاشل لا يغيّر شيئًا.
 
