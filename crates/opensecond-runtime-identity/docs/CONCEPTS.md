@@ -1,6 +1,6 @@
 # Concepts
 
-What `opensecond-runtime-identity` promises, why the promises hold, and where they stop. The [explainer](https://bayt.craftnotes.dev/identity/) covers the same ground with pictures and worked numbers.
+What `opensecond-runtime-identity` promises, why the promises hold, and where they stop. The [explainer](https://opensecond.github.io/runtime/identity/) covers the same ground with pictures and worked numbers.
 
 ## 1. The setting and the attacker
 

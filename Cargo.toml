@@ -9,7 +9,7 @@ rust-version = "1.88"
 authors = ["aboudzein"]
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/opensecond/runtime"
-homepage = "https://bayt.craftnotes.dev/"
+homepage = "https://opensecond.github.io/runtime/"
 publish = false
 
 [workspace.dependencies]
