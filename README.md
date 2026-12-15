@@ -21,9 +21,9 @@ Read the illustrated explainer on the companion site: **[bayt.craftnotes.dev](ht
 | [`opensecond-vault`](crates/opensecond-vault) | **Live** | Cryptographic secret vault & non-exportable broker: `XChaCha20-Poly1305` envelopes with AAD slot/epoch binding, two-factor `Argon2id` + recovery-key KDF, `X25519` device wrapping, rollback-protected sync, host-allowlisted outbound brokering, and OS posture audits | [bayt.craftnotes.dev/vault/](https://bayt.craftnotes.dev/vault/) |
 | [`opensecond-fleet`](crates/opensecond-fleet) | **Live** | Cluster liveness & admission control: Hayashibara Phi Accrual failure detector (`erfc` / `erfcx`), EWMA + Schmitt-trigger hysteresis over OS pressure, 7-state node lifecycle FSM with `NodeOffline` lease handoff, capability-aware placement, and SHA-256 reconnect backoff | [bayt.craftnotes.dev/fleet/](https://bayt.craftnotes.dev/fleet/) |
 | [`opensecond-agent-turn`](crates/opensecond-agent-turn) | **Live** | Multi-agent turn routing: `active` / `listen` / `mention` participation modes, ordered `@mention` precedence and thread-guest invitations, per-`(scope, agent)` at-least-once read cursors with bounded unread delta slices, `per_channel` / `per_agent` / `task` session lanes, single-flight queuing, and a hop-limit loop guard | [bayt.craftnotes.dev/agent-turn/](https://bayt.craftnotes.dev/agent-turn/) |
-| `opensecond-sealed` | Planned | End-to-end encrypted sessions and pairing (Noise and CPace) over the identities above | — |
-| `opensecond-relay` | Planned | Reaching a machine behind NAT through a relay that can't read what it carries | — |
-| `opensecond-acp` | Planned | Harness primitives for driving coding agents over the Agent Client Protocol | — |
+| `opensecond-runtime-sealed` | Planned | End-to-end encrypted sessions and pairing (Noise and CPace) over the identities above | — |
+| `opensecond-runtime-relay` | Planned | Reaching a machine behind NAT through a relay that can't read what it carries | — |
+| `opensecond-runtime-acp` | Planned | Harness primitives for driving coding agents over the Agent Client Protocol | — |
 
 ## Human Reading Guide
 

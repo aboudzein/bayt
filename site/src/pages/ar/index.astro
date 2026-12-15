@@ -12,14 +12,14 @@ const liveModules = (await getCollection('modules', ({ data }) => data.lang === 
 
 const plannedModules = [
   {
-    crateName: 'opensecond-sealed',
+    crateName: 'opensecond-runtime-sealed',
     description: 'جلسات مشفّرة من الطرف إلى الطرف، وربط الأجهزة برمز قصير، فوق الهويات التي تراها هنا.',
   },
   {
-    crateName: 'opensecond-relay',
+    crateName: 'opensecond-runtime-relay',
     description: 'الوصول إلى جهاز خلف راوتر البيت عبر خادم وسيط لا يستطيع قراءة ما يمرّ به.',
   },
-  { crateName: 'opensecond-acp', description: 'أدوات لتشغيل وكلاء البرمجة عبر بروتوكول ACP (Agent Client Protocol).' },
+  { crateName: 'opensecond-runtime-acp', description: 'أدوات لتشغيل وكلاء البرمجة عبر بروتوكول ACP (Agent Client Protocol).' },
 ];
 
 const enUrl = `${SITE_ORIGIN}${withBase('/')}`;

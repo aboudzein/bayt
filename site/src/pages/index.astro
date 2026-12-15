@@ -12,15 +12,15 @@ const liveModules = (await getCollection('modules', ({ data }) => data.lang === 
 
 const plannedModules = [
   {
-    crateName: 'opensecond-sealed',
+    crateName: 'opensecond-runtime-sealed',
     description: 'End-to-end encrypted sessions and pairing (Noise and CPace) over the identities above.',
   },
   {
-    crateName: 'opensecond-relay',
+    crateName: 'opensecond-runtime-relay',
     description: 'Reaching a machine behind a home router through a relay that can’t read what it carries.',
   },
   {
-    crateName: 'opensecond-acp',
+    crateName: 'opensecond-runtime-acp',
     description: 'Harness primitives for driving coding agents over the Agent Client Protocol.',
   },
 ];
