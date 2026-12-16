@@ -1,0 +1,24 @@
+[package]
+name = "opensecond-provisioner"
+description = "Zero-I/O self-host provisioning: hardened cloud-init, DigitalOcean and Hetzner adapters over a pluggable HTTP transport, and a rollback-first orchestrator that never leaks a billable server."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+zeroize.workspace = true
+data-encoding.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+
+[lints]
+workspace = true

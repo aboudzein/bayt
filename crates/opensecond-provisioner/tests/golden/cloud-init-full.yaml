@@ -1,0 +1,374 @@
+#cloud-config
+# Rendered by opensecond-provisioner. Keys only, firewall on, security upgrades on.
+hostname: "opensecond"
+fqdn: "opensecond.example.com"
+preserve_hostname: false
+ssh_pwauth: false
+disable_root: false
+ssh_authorized_keys:
+  - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKksNuZqJe6Z/4Yvqo6HmHvmx80Tw+5mHEAKRbDx47Ey ops@example.com"
+  - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIO8mDpqjxnOvJA0XomYEgDYajggdH/7KKl7Q4yGfwYVn"
+package_update: true
+package_upgrade: true
+packages:
+  - "ca-certificates"
+  - "caddy"
+  - "cryptsetup"
+  - "curl"
+  - "ufw"
+  - "unattended-upgrades"
+write_files:
+  - path: "/etc/ssh/sshd_config.d/00-opensecond-hardening.conf"
+    owner: "root:root"
+    permissions: "0644"
+    content: |
+      # Written by opensecond-provisioner: keys only, no passwords.
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      PermitEmptyPasswords no
+      PermitRootLogin prohibit-password
+  - path: "/etc/apt/apt.conf.d/20auto-upgrades"
+    owner: "root:root"
+    permissions: "0644"
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+  - path: "/usr/local/lib/opensecond/install-server.sh"
+    owner: "root:root"
+    permissions: "0755"
+    content: |
+      #!/bin/sh
+      # Installs opensecond-server on a Linux or macOS machine, optionally joins it to an existing
+      # primary server, and starts it as a system service:
+      #
+      #   curl -fsSL https://github.com/opensecond/opensecond/releases/latest/download/install-server.sh | sudo sh -s -- [--version V] [--join-primary CODE]
+      #
+      # Options (or the environment variable in brackets):
+      #   --version V            the release to install (default: the newest)     [OPENSECOND_VERSION]
+      #   --join-primary CODE    the one-time code from the primary server        [OPENSECOND_JOIN_PRIMARY]
+      #
+      # OPENSECOND_SERVER_DOWNLOADS replaces https://github.com/opensecond/opensecond/releases/download,
+      # for a mirror holding the same v<version>/ folders.
+      #
+      # It downloads the release's server build for this machine, checks it against the release's
+      # SHA256SUMS, unpacks it into /usr/local/lib/opensecond-server/versions/<version>, points
+      # /usr/local/lib/opensecond-server/current at it and links /usr/local/bin/opensecond-server to it.
+      # On Linux it runs the server as the `opensecond` system user under systemd, with its data in
+      # /var/lib/opensecond; on macOS it runs as the account that called sudo, under launchd.
+      #
+      # The opensecond-provisioner crate renders this script and embeds it in its cloud-init.
+      set -eu
+      umask 022
+
+      REPO="opensecond/opensecond"
+      version="${OPENSECOND_VERSION:-}"
+      code="${OPENSECOND_JOIN_PRIMARY:-}"
+      downloads="${OPENSECOND_SERVER_DOWNLOADS:-https://github.com/$REPO/releases/download}"
+      prefix=/usr/local/lib/opensecond-server
+      bin=/usr/local/bin/opensecond-server
+
+      say() { printf 'install-server: %s\n' "$*"; }
+      fail() {
+        printf 'install-server: %s\n' "$*" >&2
+        exit 1
+      }
+      supports_join() {
+        "$1" --help 2>&1 | grep -q -e '--join-primary'
+      }
+      needs_value() {
+        [ $# -ge 2 ] && [ -n "$2" ] || fail "$1 needs a value"
+      }
+
+      while [ $# -gt 0 ]; do
+        case "$1" in
+          --version) needs_value "$@"; version="$2"; shift 2 ;;
+          --join-primary) needs_value "$@"; code="$2"; shift 2 ;;
+          -h | --help)
+            say "usage: install-server.sh [--version V] [--join-primary CODE]"
+            exit 0
+            ;;
+          *) fail "unknown option $1 (see --help)" ;;
+        esac
+      done
+
+      [ "$(id -u)" = 0 ] || fail "run this as root (for example through sudo)"
+      case "$code" in
+        *[!0-9A-Za-z_-]*) fail "the join code holds a character no join code has" ;;
+      esac
+
+      case "$(uname -s)" in
+        Linux) os=linux ;;
+        Darwin) os=macos ;;
+        *) fail "there is no server build for $(uname -s)" ;;
+      esac
+      if [ "$os" = linux ]; then
+        case "$(uname -m)" in
+          x86_64 | amd64) target=linux-x64 ;;
+          aarch64 | arm64) target=linux-arm64 ;;
+          *) fail "there is no server build for $(uname -m)" ;;
+        esac
+        command -v systemctl > /dev/null 2>&1 || fail "the server service needs systemd"
+      else
+        target=macos-universal
+      fi
+
+      if command -v curl > /dev/null 2>&1; then
+        fetch() { curl -fsSL --proto '=https' --tlsv1.2 --retry 3 -o "$2" "$1"; }
+      elif command -v wget > /dev/null 2>&1; then
+        fetch() { wget -q --https-only -O "$2" "$1"; }
+      else
+        fail "needs curl or wget"
+      fi
+      if command -v sha256sum > /dev/null 2>&1; then
+        sha256() { sha256sum "$1" | cut -d' ' -f1; }
+      else
+        sha256() { shasum -a 256 "$1" | cut -d' ' -f1; }
+      fi
+
+      tmp=$(mktemp -d)
+      trap 'rm -rf "$tmp"' EXIT INT TERM
+
+      if [ -z "$version" ]; then
+        # /releases/latest skips pre-releases, so read the newest entry of the whole list instead.
+        fetch "https://api.github.com/repos/$REPO/releases?per_page=1" "$tmp/newest.json" ||
+          fail "can't find the newest release; name one with --version"
+        version=$(sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' "$tmp/newest.json" | head -n 1)
+        [ -n "$version" ] || fail "can't read the newest release's version; name one with --version"
+      fi
+      version="${version#v}"
+      case "$version" in
+        *[!0-9A-Za-z.+-]* | "") fail "not a version: $version" ;;
+      esac
+
+      base="$downloads/v$version"
+      file="opensecond-server-$version-$target.tar.gz"
+      say "Downloading opensecond-server $version for $target..."
+      fetch "$base/SHA256SUMS" "$tmp/SHA256SUMS" || fail "release v$version has no SHA256SUMS (is it published?)"
+      want=$(awk -v f="$file" '$2 == f || $2 == "*" f { print $1; exit }' "$tmp/SHA256SUMS")
+      [ -n "$want" ] || fail "release v$version has no server build for $target"
+      fetch "$base/$file" "$tmp/$file" || fail "can't download $base/$file"
+      got=$(sha256 "$tmp/$file")
+      [ "$want" = "$got" ] || fail "$file's SHA-256 is $got, not the $want the release lists"
+
+      dest="$prefix/versions/$version"
+      mkdir -p "$prefix/versions"
+      rm -rf "$dest.new"
+      mkdir -p "$dest.new"
+      tar -xzf "$tmp/$file" -C "$dest.new" --strip-components 1
+      [ -x "$dest.new/opensecond-server" ] || fail "$file holds no opensecond-server"
+      rm -rf "$dest"
+      mv "$dest.new" "$dest"
+      ln -sfn "$dest" "$prefix/current"
+      mkdir -p "$(dirname "$bin")"
+      ln -sfn "$prefix/current/opensecond-server" "$bin"
+      say "Installed opensecond-server $version in $dest."
+
+      if [ "$os" = linux ]; then
+        data=/var/lib/opensecond
+        if ! id opensecond > /dev/null 2>&1; then
+          useradd --system --home-dir "$data" --no-create-home --shell /usr/sbin/nologin opensecond
+        fi
+        mkdir -p "$data"
+        chown opensecond:opensecond "$data"
+        chmod 0750 "$data"
+        unit=/etc/systemd/system/opensecond-server.service
+        cat > "$unit.new" << 'UNIT'
+      [Unit]
+      Description=OpenSecond server
+      Documentation=https://github.com/opensecond/opensecond
+      After=network-online.target
+      Wants=network-online.target
+      RequiresMountsFor=/var/lib/opensecond
+
+      [Service]
+      User=opensecond
+      Group=opensecond
+      WorkingDirectory=/var/lib/opensecond
+      ExecStart=/usr/local/bin/opensecond-server serve
+      # SIGTERM to the server alone, so running agent turns drain; SIGKILL to the rest after the timeout.
+      KillMode=mixed
+      TimeoutStopSec=240
+      Restart=on-failure
+      RestartSec=5
+      AmbientCapabilities=CAP_NET_BIND_SERVICE
+
+      [Install]
+      WantedBy=multi-user.target
+      UNIT
+        mv "$unit.new" "$unit"
+        if [ -n "$code" ]; then
+          supports_join "$bin" || fail "opensecond-server $version cannot join a primary server (no --join-primary); install a release that can, or leave the join code out"
+          say "Joining the primary server..."
+          (cd "$data" && runuser -u opensecond -- "$bin" --join-primary "$code") ||
+            fail "joining the primary server failed"
+        fi
+        systemctl daemon-reload
+        systemctl enable opensecond-server.service
+        systemctl restart opensecond-server.service
+        say "opensecond-server is running (systemctl status opensecond-server)."
+      else
+        user="${SUDO_USER:-}"
+        [ -n "$user" ] && [ "$user" != root ] ||
+          fail "on macOS, run this through sudo from the account the server should run as"
+        case "$user" in
+          *[!0-9A-Za-z._-]*) fail "unexpected account name: $user" ;;
+        esac
+        label=dev.opensecond.server
+        plist="/Library/LaunchDaemons/$label.plist"
+        logs=/Library/Logs/OpenSecond
+        mkdir -p "$logs"
+        chown "$user" "$logs"
+        cat > "$plist.new" << PLIST
+      <?xml version="1.0" encoding="UTF-8"?>
+      <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+      <plist version="1.0">
+      <dict>
+        <key>Label</key><string>$label</string>
+        <key>UserName</key><string>$user</string>
+        <key>ProgramArguments</key>
+        <array><string>$bin</string><string>serve</string></array>
+        <key>RunAtLoad</key><true/>
+        <key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>
+        <key>ExitTimeOut</key><integer>240</integer>
+        <key>StandardOutPath</key><string>$logs/server.log</string>
+        <key>StandardErrorPath</key><string>$logs/server.log</string>
+      </dict>
+      </plist>
+      PLIST
+        chmod 0644 "$plist.new"
+        mv "$plist.new" "$plist"
+        if [ -n "$code" ]; then
+          supports_join "$bin" || fail "opensecond-server $version cannot join a primary server (no --join-primary); install a release that can, or leave the join code out"
+          say "Joining the primary server..."
+          sudo -u "$user" -H "$bin" --join-primary "$code" || fail "joining the primary server failed"
+        fi
+        launchctl bootout "system/$label" > /dev/null 2>&1 || true
+        launchctl bootstrap system "$plist"
+        say "opensecond-server is running (sudo launchctl print system/$label)."
+      fi
+  - path: "/usr/local/lib/opensecond/setup-data-volume.sh"
+    owner: "root:root"
+    permissions: "0700"
+    content: |
+      #!/bin/sh
+      # Puts /var/lib/opensecond on a LUKS2-encrypted volume backed by a preallocated file, opened at
+      # every boot through /etc/crypttab. Runs once: a second run finds the volume and stops.
+      #
+      # The key is 64 random bytes in /etc/opensecond/data-volume.key (root only, 0400) on the root
+      # disk. That protects a copy of the volume file taken on its own, not a copy of the whole disk:
+      # keep the key elsewhere (or switch to a passphrase) when the disk itself is the threat.
+      #
+      # The opensecond-provisioner crate renders this script and embeds it in its cloud-init.
+      set -eu
+      umask 077
+
+      name=opensecond-data
+      image=/var/lib/opensecond-data.luks
+      key=/etc/opensecond/data-volume.key
+      mount_point=/var/lib/opensecond
+      # Share of the free space on /var/lib the volume takes.
+      percent=60
+
+      say() { printf 'setup-data-volume: %s\n' "$*"; }
+      fail() {
+        printf 'setup-data-volume: %s\n' "$*" >&2
+        exit 1
+      }
+
+      [ "$(id -u)" = 0 ] || fail "run this as root"
+      command -v cryptsetup > /dev/null 2>&1 || fail "needs cryptsetup"
+      if [ -e "$image" ]; then
+        say "$image already exists; leaving it alone."
+        exit 0
+      fi
+
+      mkdir -p "$(dirname "$key")" "$mount_point"
+      [ -z "$(ls -A "$mount_point")" ] || fail "$mount_point is not empty; refusing to hide its files"
+      head -c 64 /dev/urandom > "$key.new"
+      chmod 0400 "$key.new"
+      mv "$key.new" "$key"
+
+      free_kb=$(df -Pk /var/lib | awk 'NR == 2 { print $4 }')
+      size_mb=$((free_kb * percent / 100 / 1024))
+      [ "$size_mb" -ge 1024 ] || fail "only ${size_mb} MiB to spare; the volume needs at least 1024"
+      say "Creating a ${size_mb} MiB encrypted volume at $image..."
+      fallocate -l "${size_mb}M" "$image"
+      cryptsetup luksFormat --type luks2 --batch-mode --key-file "$key" "$image"
+      cryptsetup open --key-file "$key" "$image" "$name"
+      mkfs.ext4 -q -L "$name" "/dev/mapper/$name"
+      printf '%s %s %s luks\n' "$name" "$image" "$key" >> /etc/crypttab
+      printf '/dev/mapper/%s %s ext4 defaults,nofail 0 2\n' "$name" "$mount_point" >> /etc/fstab
+      systemctl daemon-reload
+      mount "$mount_point"
+      say "Mounted the encrypted volume at $mount_point."
+  - path: "/usr/local/lib/opensecond/bootstrap.sh"
+    owner: "root:root"
+    permissions: "0700"
+    content: |
+      #!/bin/sh
+      # Runs once from cloud-init: sets up the encrypted data volume when asked, then installs (and
+      # optionally joins) opensecond-server. The settings file holds the join code, so it is deleted
+      # whatever happens. The outcome lands in /var/lib/opensecond-bootstrap.status (`ok` or
+      # `failed <exit code>`) for a health probe that can read it over SSH.
+      #
+      # The opensecond-provisioner crate renders this script and embeds it in its cloud-init.
+      set -eu
+
+      settings=/etc/opensecond/bootstrap.env
+      status=/var/lib/opensecond-bootstrap.status
+      lib=/usr/local/lib/opensecond
+
+      # shellcheck disable=SC1090
+      . "$settings"
+
+      run() {
+        if [ "${OPENSECOND_ENCRYPT_DATA:-0}" = 1 ]; then
+          "$lib/setup-data-volume.sh" || return $?
+        fi
+        "$lib/install-server.sh"
+      }
+
+      rc=0
+      run || rc=$?
+      rm -f "$settings"
+      if [ "$rc" = 0 ]; then
+        echo ok > "$status"
+      else
+        echo "failed $rc" > "$status"
+      fi
+      exit "$rc"
+  - path: "/etc/opensecond/bootstrap.env"
+    owner: "root:root"
+    permissions: "0600"
+    content: |
+      # Read once by bootstrap.sh, then deleted.
+      export OPENSECOND_ENCRYPT_DATA='1'
+      export OPENSECOND_VERSION='0.1.0-alpha.19'
+      export OPENSECOND_JOIN_PRIMARY='JOIN-7f3a9c2e41b8'
+  - path: "/etc/opensecond/Caddyfile"
+    owner: "root:root"
+    permissions: "0644"
+    content: |
+      # Written by opensecond-provisioner: TLS for opensecond.example.com, with a certificate Caddy
+      # gets and renews by itself once DNS points here, in front of the local server.
+      opensecond.example.com {
+          reverse_proxy 127.0.0.1:18990
+      }
+  - path: "/etc/systemd/system/opensecond-server.service.d/10-public-url.conf"
+    owner: "root:root"
+    permissions: "0644"
+    content: |
+      [Service]
+      Environment=OPENSECOND_PUBLIC_URL=https://opensecond.example.com
+runcmd:
+  - ["ufw", "default", "deny", "incoming"]
+  - ["ufw", "default", "allow", "outgoing"]
+  - ["ufw", "allow", "22/tcp"]
+  - ["ufw", "allow", "80/tcp"]
+  - ["ufw", "allow", "443/tcp"]
+  - ["ufw", "--force", "enable"]
+  - ["sh", "-c", "systemctl restart ssh || systemctl restart sshd"]
+  - ["passwd", "--lock", "root"]
+  - ["install", "-m", "0644", "/etc/opensecond/Caddyfile", "/etc/caddy/Caddyfile"]
+  - ["systemctl", "reload-or-restart", "caddy"]
+  - ["/usr/local/lib/opensecond/bootstrap.sh"]

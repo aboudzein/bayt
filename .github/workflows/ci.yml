@@ -39,6 +39,7 @@ jobs:
       - run: cargo run -p opensecond-rebac --example walkthrough --locked
       - run: cargo run -p opensecond-fleet --example walkthrough --locked
       - run: cargo run -p opensecond-agent-turn --example walkthrough --locked
+      - run: cargo run -p opensecond-provisioner --example walkthrough --locked
 
   msrv:
     name: Minimum Rust (1.88)

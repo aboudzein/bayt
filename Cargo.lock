@@ -610,6 +610,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "opensecond-provisioner"
+version = "0.1.0"
+dependencies = [
+ "data-encoding",
+ "proptest",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "zeroize",
+]
+
+[[package]]
 name = "opensecond-rebac"
 version = "0.1.0"
 dependencies = [
