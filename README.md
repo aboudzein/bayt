@@ -21,6 +21,7 @@ Read the illustrated explainer on the OpenSecond explainer site: **[opensecond.g
 | [`opensecond-vault`](crates/opensecond-vault) | **Live** | Cryptographic secret vault & non-exportable broker: `XChaCha20-Poly1305` envelopes with AAD slot/epoch binding, two-factor `Argon2id` + recovery-key KDF, `X25519` device wrapping, rollback-protected sync, host-allowlisted outbound brokering, and OS posture audits | [opensecond.github.io/runtime/vault/](https://opensecond.github.io/runtime/vault/) |
 | [`opensecond-fleet`](crates/opensecond-fleet) | **Live** | Cluster liveness & admission control: Hayashibara Phi Accrual failure detector (`erfc` / `erfcx`), EWMA + Schmitt-trigger hysteresis over OS pressure, 7-state node lifecycle FSM with `NodeOffline` lease handoff, capability-aware placement, and SHA-256 reconnect backoff | [opensecond.github.io/runtime/fleet/](https://opensecond.github.io/runtime/fleet/) |
 | [`opensecond-agent-turn`](crates/opensecond-agent-turn) | **Live** | Multi-agent turn routing: `active` / `listen` / `mention` participation modes, ordered `@mention` precedence and thread-guest invitations, per-`(scope, agent)` at-least-once read cursors with bounded unread delta slices, `per_channel` / `per_agent` / `task` session lanes, single-flight queuing, and a hop-limit loop guard | [opensecond.github.io/runtime/agent-turn/](https://opensecond.github.io/runtime/agent-turn/) |
+| [`opensecond-provisioner`](crates/opensecond-provisioner) | **Live** | Self-host provisioning: allow-listed specs, deterministic hardened cloud-init (keys-only SSH, UFW 22/80/443, unattended upgrades, LUKS2 data volume, Caddy TLS), a one-line generic Linux install command, DigitalOcean and Hetzner adapters over a pluggable HTTP transport, and a rollback-first orchestrator that destroys any server whose build fails | — |
 | `opensecond-runtime-sealed` | Planned | End-to-end encrypted sessions and pairing (Noise and CPace) over the identities above | — |
 | `opensecond-runtime-relay` | Planned | Reaching a machine behind NAT through a relay that can't read what it carries | — |
 | `opensecond-runtime-acp` | Planned | Harness primitives for driving coding agents over the Agent Client Protocol | — |
@@ -65,6 +66,9 @@ cargo run -p opensecond-fleet --example walkthrough
 
 # Trace participation modes, a single-flight queue, a failed turn replayed at least once, a thread guest, a hop-limited agent loop, an isolated Task lane, and a bounded delta slice
 cargo run -p opensecond-agent-turn --example walkthrough
+
+# Trace a generic install command, hardened cloud-init, a mock provider catalog, a healthy run, a health-timeout rollback, and a destroy that keeps failing
+cargo run -p opensecond-provisioner --example walkthrough
 
 # Read the API documentation
 cargo doc --workspace --all-features --no-deps --open

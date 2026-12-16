@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/opensecond-runtime-identity", "crates/opensecond-install", "crates/opensecond-capability", "crates/opensecond-durable", "crates/opensecond-vault", "crates/opensecond-rebac", "crates/opensecond-fleet", "crates/opensecond-agent-turn"]
+members = ["crates/opensecond-runtime-identity", "crates/opensecond-install", "crates/opensecond-capability", "crates/opensecond-durable", "crates/opensecond-vault", "crates/opensecond-rebac", "crates/opensecond-fleet", "crates/opensecond-agent-turn", "crates/opensecond-provisioner"]
 
 [workspace.package]
 version = "0.1.0"
