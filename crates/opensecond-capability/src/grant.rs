@@ -1064,6 +1064,8 @@ mod tests {
             scope_id: Some(ScopeId::new("job:1").unwrap()),
             money: None,
             attachments: Vec::new(),
+            resource: None,
+            action_group: None,
         };
         let parent = job_grant();
         assert!(!parent.covers_request(&req, 200));

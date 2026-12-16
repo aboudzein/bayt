@@ -5,14 +5,17 @@
 //! - single-use and bounded-use linearity (including lineage chains)
 //! - revocation dominance over active grants
 //! - evaluation determinism across repeated runs, JSON round-trips, and insertion orders
+//! - `Deny` ("never") dominance over grants and scoped rules at every level
+//! - scoped rules never loosening the fixed core, and the strictness join semilattice
 #![allow(clippy::unwrap_used, reason = "a failed unwrap is a failed test")]
 
 use std::collections::BTreeSet;
 
 use opensecond_capability::{
-    AttachmentDigest, AttenuationSpec, Authority, BudgetCap, CapabilityGrant, CurrencyCode,
-    Decision, DenyReason, EffectClass, EffectRequest, GrantId, MoneyAmount, PeriodKey, PolicyTable,
-    PrincipalId, ReferenceMonitor, ScopeConstraint, ScopeId, UseLimit, target_matches,
+    ActionGroup, AttachmentDigest, AttenuationSpec, Authority, Authorization, BudgetCap,
+    CapabilityError, CapabilityGrant, CurrencyCode, Decision, DenyReason, EffectClass,
+    EffectRequest, GrantId, MoneyAmount, PeriodKey, PolicyAction, PolicyScope, PolicyTable,
+    PrincipalId, ReferenceMonitor, ResourceId, ScopeConstraint, ScopeId, UseLimit, target_matches,
     target_pattern_is_narrower,
 };
 use proptest::prelude::*;
@@ -91,6 +94,8 @@ fn arb_non_fixed_request(
             scope_id: scope_id.clone(),
             money: None,
             attachments: Vec::new(),
+            resource: None,
+            action_group: None,
         })
 }
 
@@ -204,6 +209,8 @@ proptest! {
                 scope_id: req_uses_scope.then_some(scope_id),
                 money: None,
                 attachments: Vec::new(),
+                resource: None,
+                action_group: None,
             };
             if child.covers_request(&req, req_time) {
                 prop_assert!(parent.covers_request(&req, req_time));
@@ -236,6 +243,8 @@ proptest! {
             scope_id: Some(scope_id.clone()),
             money: None,
             attachments: Vec::new(),
+            resource: None,
+            action_group: None,
         };
 
         // Broad JobScope cannot cover fixed-core even when containing all non-fixed classes.
@@ -331,6 +340,8 @@ proptest! {
             scope_id: None,
             money: None,
             attachments: Vec::new(),
+            resource: None,
+            action_group: None,
         };
         prop_assert_eq!(req.effective_class(), EffectClass::LocalCompute);
     }
@@ -364,6 +375,8 @@ proptest! {
             scope_id: Some(scope_id.clone()),
             money: None,
             attachments: vec![a1.clone(), a2.clone()],
+            resource: None,
+            action_group: None,
         };
         let r1_swapped = EffectRequest {
             attachments: vec![a2, a1],
@@ -378,6 +391,8 @@ proptest! {
             scope_id: Some(scope_id),
             money: None,
             attachments: r1.attachments.clone(),
+            resource: None,
+            action_group: None,
         };
 
         prop_assert_eq!(r1.canonical_bytes(), r1_swapped.canonical_bytes());
@@ -406,6 +421,8 @@ proptest! {
             scope_id: Some(scope_id.clone()),
             money: None,
             attachments: Vec::new(),
+            resource: None,
+            action_group: None,
         };
 
         let parent = CapabilityGrant::new(
@@ -463,6 +480,8 @@ proptest! {
             scope_id: Some(scope_id.clone()),
             money: None,
             attachments: Vec::new(),
+            resource: None,
+            action_group: None,
         };
 
         let parent = CapabilityGrant::new(
@@ -497,7 +516,7 @@ proptest! {
                 monitor.revocations_mut().revoke_grant(GrantId::new("g-parent").unwrap());
                 prop_assert!(monitor.commit_use(&child_id, 200).is_err());
                 if let Decision::Allow(auth) = monitor.evaluate(&request, 200) {
-                    let is_grant = matches!(auth, opensecond_capability::Authorization::Grant { .. });
+                    let is_grant = matches!(auth, Authorization::Grant { .. });
                     prop_assert!(!is_grant);
                 }
             }
@@ -615,6 +634,8 @@ proptest! {
             scope_id: None,
             money: Some(MoneyAmount::new(cap_minor + over_delta, usd)),
             attachments: Vec::new(),
+            resource: None,
+            action_group: None,
         };
         let exact = CapabilityGrant::new(
             GrantId::new("g-pay").unwrap(),
@@ -633,5 +654,220 @@ proptest! {
             Decision::Deny(DenyReason::BudgetExceeded(_))
         );
         prop_assert!(denied);
+    }
+}
+
+fn arb_resource() -> impl Strategy<Value = ResourceId> {
+    prop_oneof![
+        Just("connection:home-assistant"),
+        Just("connection:garage-hub"),
+        Just("repo:acme/site"),
+    ]
+    .prop_map(|s| ResourceId::new(s).unwrap())
+}
+
+fn arb_action_group() -> impl Strategy<Value = ActionGroup> {
+    prop_oneof![
+        Just("lights"),
+        Just("lock_door"),
+        Just("change_automations"),
+    ]
+    .prop_map(|s| ActionGroup::new(s).unwrap())
+}
+
+fn arb_action() -> impl Strategy<Value = PolicyAction> {
+    prop_oneof![
+        arb_authority().prop_map(PolicyAction::Require),
+        Just(PolicyAction::Deny),
+    ]
+}
+
+fn arb_any_class() -> impl Strategy<Value = EffectClass> {
+    prop_oneof![arb_non_fixed_class(), arb_fixed_core_class()]
+}
+
+fn arb_scope() -> impl Strategy<Value = PolicyScope> {
+    (
+        prop::option::of(arb_resource()),
+        prop::option::of(arb_action_group()),
+        prop::option::of(arb_any_class()),
+    )
+        .prop_filter_map("scope must name a resource or group", |(r, g, e)| {
+            (r.is_some() || g.is_some()).then_some(PolicyScope {
+                resource: r,
+                action_group: g,
+                effect: e,
+            })
+        })
+}
+
+/// A policy table built from arbitrary global and scoped rules, keeping only the valid ones.
+fn arb_policy() -> impl Strategy<Value = PolicyTable> {
+    (
+        prop::collection::vec((arb_any_class(), arb_action()), 0..6),
+        prop::collection::vec((arb_scope(), arb_action()), 0..8),
+    )
+        .prop_map(|(globals, scoped)| {
+            let mut table = PolicyTable::new();
+            for (class, action) in globals {
+                let _ = table.set_action(class, action);
+            }
+            for (scope, action) in scoped {
+                let _ = table.set_scoped_rule(scope, action);
+            }
+            table
+        })
+}
+
+fn owner_grants_for(req: &EffectRequest, monitor: &mut ReferenceMonitor) {
+    let digest = req.payload_digest();
+    let exact = CapabilityGrant::new(
+        GrantId::new("g-exact").unwrap(),
+        req.actor.clone(),
+        Authority::Owner,
+        1,
+        u64::MAX - 1,
+        ScopeConstraint::ExactPayload(digest),
+        UseLimit::SingleUse,
+        None,
+    )
+    .unwrap();
+    monitor.add_grant(exact).unwrap();
+    if let Some(scope_id) = &req.scope_id {
+        let job = CapabilityGrant::new(
+            GrantId::new("g-job").unwrap(),
+            req.actor.clone(),
+            Authority::Owner,
+            1,
+            u64::MAX - 1,
+            ScopeConstraint::JobScope {
+                scope_id: scope_id.clone(),
+                allowed_classes: BTreeSet::from([req.declared_class.clone()]),
+            },
+            UseLimit::Unlimited,
+            None,
+        );
+        if let Ok(job) = job {
+            monitor.add_grant(job).unwrap();
+        }
+    }
+}
+
+proptest! {
+    #[test]
+    fn never_rules_dominate_every_grant_and_scope(
+        actor in arb_principal(),
+        class in arb_any_class(),
+        resource in arb_resource(),
+        group in arb_action_group(),
+        scope_id in arb_scope_id(),
+        policy in arb_policy(),
+        deny_level in 0_u8..4,
+        now in 1_000_u64..10_000,
+    ) {
+        let mut policy = policy;
+        let deny_scope = match deny_level {
+            0 => None,
+            1 => Some(PolicyScope::resource(resource.clone())),
+            2 => Some(PolicyScope::action_group(group.clone())),
+            _ => Some(PolicyScope::resource(resource.clone()).with_action_group(group.clone())),
+        };
+        match &deny_scope {
+            None => policy.set_deny(class.clone()).unwrap(),
+            Some(scope) => policy.set_scoped_rule(scope.clone(), PolicyAction::Deny).unwrap(),
+        }
+
+        let req = EffectRequest {
+            actor,
+            declared_class: class,
+            target: "house/main-floor".to_owned(),
+            summary: "status".to_owned(),
+            text: None,
+            scope_id: Some(scope_id),
+            money: None,
+            attachments: Vec::new(),
+            resource: Some(resource),
+            action_group: Some(group),
+        };
+        let mut monitor = ReferenceMonitor::new(policy).unwrap();
+        owner_grants_for(&req, &mut monitor);
+
+        let decision = monitor.evaluate(&req, now);
+        prop_assert!(
+            matches!(decision, Decision::Deny(DenyReason::Never(_))),
+            "{decision:?}"
+        );
+        let forged = Authorization::Grant {
+            grant_id: GrantId::new("g-exact").unwrap(),
+            effective_class: req.effective_class(),
+            payload_digest: req.payload_digest(),
+        };
+        prop_assert!(matches!(
+            monitor.commit_authorized_effect(&req, &forged, now),
+            Err(CapabilityError::PolicyDenied(_))
+        ));
+    }
+
+    #[test]
+    fn scoped_rules_never_loosen_the_fixed_core(
+        actor in arb_principal(),
+        class in arb_fixed_core_class(),
+        resource in prop::option::of(arb_resource()),
+        group in prop::option::of(arb_action_group()),
+        policy in arb_policy(),
+        now in 1_000_u64..10_000,
+    ) {
+        let req = EffectRequest {
+            actor: actor.clone(),
+            declared_class: class.clone(),
+            target: "vault/root".to_owned(),
+            summary: "sensitive operation".to_owned(),
+            text: None,
+            scope_id: None,
+            money: None,
+            attachments: Vec::new(),
+            resource: resource.clone(),
+            action_group: group.clone(),
+        };
+        match policy.resolve(&actor, &class, resource.as_ref(), group.as_ref()) {
+            Ok(authority) => prop_assert_eq!(authority, Authority::Owner),
+            Err(denial) => prop_assert_eq!(denial.effective_class, class),
+        }
+        let monitor = ReferenceMonitor::new(policy).unwrap();
+        prop_assert!(!matches!(monitor.evaluate(&req, now), Decision::Allow(_)));
+    }
+
+    #[test]
+    fn policy_action_strictness_is_a_join_semilattice(
+        a in arb_action(),
+        b in arb_action(),
+        c in arb_action(),
+    ) {
+        prop_assert!(a.is_at_least_as_strict_as(&a));
+        let ab = a.clone().stricter(b.clone());
+        prop_assert!(ab.is_at_least_as_strict_as(&a));
+        prop_assert!(ab.is_at_least_as_strict_as(&b));
+        prop_assert_eq!(&ab, &b.clone().stricter(a.clone()));
+        prop_assert_eq!(
+            ab.stricter(c.clone()),
+            a.stricter(b.stricter(c))
+        );
+    }
+
+    #[test]
+    fn policy_tables_round_trip_through_json_with_identical_resolution(
+        policy in arb_policy(),
+        actor in arb_principal(),
+        class in arb_any_class(),
+        resource in prop::option::of(arb_resource()),
+        group in prop::option::of(arb_action_group()),
+    ) {
+        let json = serde_json::to_string(&policy).unwrap();
+        let back: PolicyTable = serde_json::from_str(&json).unwrap();
+        prop_assert_eq!(&back, &policy);
+        prop_assert_eq!(
+            back.resolve(&actor, &class, resource.as_ref(), group.as_ref()),
+            policy.resolve(&actor, &class, resource.as_ref(), group.as_ref())
+        );
     }
 }

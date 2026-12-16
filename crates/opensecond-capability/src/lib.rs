@@ -37,6 +37,8 @@
 //!     scope_id: Some(ScopeId::new("job:42")?),
 //!     money: None,
 //!     attachments: Vec::new(),
+//!     resource: None,
+//!     action_group: None,
 //! };
 //!
 //! let now = 1_800_000_000_u64;
@@ -78,7 +80,8 @@
 //! 3. [`effect`]: [`EffectClass`], constant-time [`PayloadDigest`], [`ScopeId`], [`CurrencyCode`],
 //!    [`MoneyAmount`], [`AttachmentDigest`], and canonical [`EffectRequest`] framing.
 //! 4. [`fixed_core`]: non-bypassable fixed core, [`raise_effect`] content classifier, and
-//!    [`PolicyTable`].
+//!    [`PolicyTable`] with [`PolicyAction::Deny`] ("never") rules and [`PolicyScope`] rules keyed
+//!    by [`ResourceId`] and [`ActionGroup`].
 //! 5. [`display`]: [`escape_invisible`] and [`CanonicalDisplay`] rendering invisible Unicode
 //!    format, bidi, and control characters explicitly as `` `[U+XXXX]` ``.
 //! 6. [`grant`]: [`CapabilityGrant`], [`ScopeConstraint`], [`UseLimit`], exact wildcard target
@@ -120,13 +123,17 @@ pub use display::{
     is_invisible,
 };
 pub use effect::{
-    ATTACHMENT_NAME_MAX_LEN, AttachmentDigest, CUSTOM_EFFECT_MAX_LEN, CurrencyCode, EffectClass,
-    EffectRequest, MoneyAmount, PAYLOAD_DIGEST_TAG, PayloadDigest, SCOPE_ID_MAX_LEN, ScopeId,
+    ACTION_GROUP_MAX_LEN, ATTACHMENT_NAME_MAX_LEN, ActionGroup, AttachmentDigest,
+    CUSTOM_EFFECT_MAX_LEN, CurrencyCode, EffectClass, EffectRequest, MoneyAmount,
+    PAYLOAD_DIGEST_TAG, PayloadDigest, ResourceId, SCOPE_ID_MAX_LEN, ScopeId,
 };
 pub use error::{
     AttenuationError, BudgetError, CapabilityError, ElevationError, IdError, PolicyError,
 };
-pub use fixed_core::{PolicyRule, PolicyTable, is_fixed_core, raise_effect, raise_effect_parts};
+pub use fixed_core::{
+    PolicyAction, PolicyDenial, PolicyRule, PolicyScope, PolicyTable, ScopedPolicy, is_fixed_core,
+    raise_effect, raise_effect_parts,
+};
 pub use grant::{
     AttenuationSpec, CapabilityGrant, GRANT_DIGEST_TAG, GRANT_ID_MAX_LEN, GrantId, ScopeConstraint,
     TARGET_PATTERN_MAX_LEN, UseLimit, target_matches, target_pattern_is_narrower,

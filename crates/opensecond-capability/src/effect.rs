@@ -24,6 +24,9 @@ pub const SCOPE_ID_MAX_LEN: usize = 128;
 /// Maximum byte length of a custom effect class identifier (excluding `"custom:"`).
 pub const CUSTOM_EFFECT_MAX_LEN: usize = 64;
 
+/// Maximum byte length of an [`ActionGroup`] name.
+pub const ACTION_GROUP_MAX_LEN: usize = 64;
+
 /// Maximum byte length of an [`AttachmentDigest`] filename.
 pub const ATTACHMENT_NAME_MAX_LEN: usize = 255;
 
@@ -137,13 +140,14 @@ impl EffectClass {
     }
 }
 
-fn validate_custom_name(name: &str) -> Result<(), IdError> {
+/// Shared grammar for lowercase names: `1..=max` ASCII bytes matching `[a-z][a-z0-9_-]*`.
+fn validate_lower_name(name: &str, max: usize) -> Result<(), IdError> {
     if name.is_empty() {
         return Err(IdError::Empty);
     }
-    if name.len() > CUSTOM_EFFECT_MAX_LEN {
+    if name.len() > max {
         return Err(IdError::TooLong {
-            max: CUSTOM_EFFECT_MAX_LEN,
+            max,
             found: name.len(),
         });
     }
@@ -162,6 +166,11 @@ fn validate_custom_name(name: &str) -> Result<(), IdError> {
             return Err(IdError::InvalidCharacter { ch, position: idx });
         }
     }
+    Ok(())
+}
+
+fn validate_custom_name(name: &str) -> Result<(), IdError> {
+    validate_lower_name(name, CUSTOM_EFFECT_MAX_LEN)?;
     if BUILTIN_CLASS_NAMES.contains(&name) || name == "custom" {
         return Err(IdError::Reserved {
             value: name.to_owned(),
@@ -455,6 +464,119 @@ impl<'de> Deserialize<'de> for ScopeId {
     }
 }
 
+/// A validated resource or connection identifier that scoped policy rules can be keyed by (for
+/// example `"connection:home-assistant"` or `"repo:acme/site"`).
+///
+/// Uses the same canonical grammar as [`ScopeId`] (`1..=128` ASCII bytes, leading
+/// `[a-zA-Z0-9]`, remaining `[a-zA-Z0-9._:/-]`, no `..`, no invisible characters), so a
+/// look-alike spelling can never silently miss a scoped `Deny` rule.
+#[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct ResourceId(String);
+
+impl ResourceId {
+    /// Validates and constructs a [`ResourceId`].
+    ///
+    /// # Errors
+    ///
+    /// Returns [`IdError`] if the identifier violates the [`ScopeId`] grammar.
+    pub fn new(raw: impl AsRef<str>) -> Result<Self, IdError> {
+        Self::parse(raw.as_ref())
+    }
+
+    /// Parses a string slice into a [`ResourceId`].
+    ///
+    /// # Errors
+    ///
+    /// Returns [`IdError`] if validation fails.
+    pub fn parse(text: &str) -> Result<Self, IdError> {
+        ScopeId::parse(text).map(|scope| Self(scope.0))
+    }
+
+    /// Returns the resource identifier as a string slice.
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+/// A validated action-group name inside a resource (for example `"lights"`, `"lock_door"`, or
+/// `"change_automations"`): `1..=64` ASCII bytes matching `[a-z][a-z0-9_-]*`.
+#[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct ActionGroup(String);
+
+impl ActionGroup {
+    /// Validates and constructs an [`ActionGroup`].
+    ///
+    /// # Errors
+    ///
+    /// Returns [`IdError`] if empty, longer than [`ACTION_GROUP_MAX_LEN`], or malformed.
+    pub fn new(raw: impl AsRef<str>) -> Result<Self, IdError> {
+        Self::parse(raw.as_ref())
+    }
+
+    /// Parses a string slice into an [`ActionGroup`].
+    ///
+    /// # Errors
+    ///
+    /// Returns [`IdError`] if validation fails.
+    pub fn parse(text: &str) -> Result<Self, IdError> {
+        validate_lower_name(text, ACTION_GROUP_MAX_LEN)?;
+        Ok(Self(text.to_owned()))
+    }
+
+    /// Returns the action-group name as a string slice.
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+macro_rules! string_id_impls {
+    ($ty:ident) => {
+        impl AsRef<str> for $ty {
+            fn as_ref(&self) -> &str {
+                &self.0
+            }
+        }
+
+        impl FromStr for $ty {
+            type Err = IdError;
+
+            fn from_str(s: &str) -> Result<Self, Self::Err> {
+                Self::parse(s)
+            }
+        }
+
+        impl fmt::Display for $ty {
+            fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+                f.write_str(&self.0)
+            }
+        }
+
+        impl fmt::Debug for $ty {
+            fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+                write!(f, concat!(stringify!($ty), "({:?})"), self.0)
+            }
+        }
+
+        impl Serialize for $ty {
+            fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+                serializer.collect_str(self)
+            }
+        }
+
+        impl<'de> Deserialize<'de> for $ty {
+            fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+                let text = <Cow<'de, str>>::deserialize(deserializer)?;
+                Self::parse(&text).map_err(serde::de::Error::custom)
+            }
+        }
+    };
+}
+
+string_id_impls!(ResourceId);
+string_id_impls!(ActionGroup);
+
 /// Three-letter uppercase ASCII currency code (for example `"USD"`, `"EUR"`, `"SAR"`).
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct CurrencyCode([u8; 3]);
@@ -637,6 +759,14 @@ pub struct EffectRequest {
     pub money: Option<MoneyAmount>,
     /// Attachments bound to the request.
     pub attachments: Vec<AttachmentDigest>,
+    /// Resource or connection the effect acts on, used to select scoped policy rules (for
+    /// example `"connection:home-assistant"`). Absent in older serialized requests.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub resource: Option<ResourceId>,
+    /// Action group within `resource`, used to select scoped policy rules (for example
+    /// `"lock_door"`). Absent in older serialized requests.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub action_group: Option<ActionGroup>,
 }
 
 impl EffectRequest {
@@ -678,6 +808,11 @@ impl EffectRequest {
     /// Changing any byte of any field (including distinguishing `text: None` from `Some("")`, or
     /// swapping attachment names/contents) yields a distinct encoding, while reordering the input
     /// `attachments` slice produces identical canonical bytes.
+    ///
+    /// The policy-selection fields `resource` and `action_group` are appended as a trailer only
+    /// when at least one is present, so requests without them keep their original encoding and
+    /// digest. Because the base encoding is prefix-free, the trailer keeps the encoding
+    /// injective, and an approval bound to one connection never matches another.
     #[must_use]
     pub fn canonical_bytes(&self) -> Vec<u8> {
         let mut out = Vec::with_capacity(256);
@@ -723,6 +858,22 @@ impl EffectRequest {
             out.extend_from_slice(&file.size.to_be_bytes());
             put_bytes(&mut out, file.name.as_bytes());
         }
+
+        if self.resource.is_some() || self.action_group.is_some() {
+            out.push(1);
+            for field in [
+                self.resource.as_ref().map(ResourceId::as_str),
+                self.action_group.as_ref().map(ActionGroup::as_str),
+            ] {
+                match field {
+                    Some(value) => {
+                        out.push(1);
+                        put_bytes(&mut out, value.as_bytes());
+                    }
+                    None => out.push(0),
+                }
+            }
+        }
         out
     }
 
@@ -765,6 +916,8 @@ mod tests {
                 AttachmentDigest::of("b.txt", b"beta"),
                 AttachmentDigest::of("a.txt", b"alpha"),
             ],
+            resource: None,
+            action_group: None,
         }
     }
 
@@ -789,6 +942,44 @@ mod tests {
         r2.attachments.reverse();
         assert_eq!(r1.canonical_bytes(), r2.canonical_bytes());
         assert_eq!(r1.payload_digest(), r2.payload_digest());
+    }
+
+    #[test]
+    fn resource_and_action_group_ids_are_canonical() {
+        let resource = ResourceId::new("connection:home-assistant").unwrap();
+        assert_eq!(resource.to_string(), "connection:home-assistant");
+        assert_eq!(
+            format!("{resource:?}"),
+            "ResourceId(\"connection:home-assistant\")"
+        );
+        assert_eq!(ResourceId::parse(""), Err(IdError::Empty));
+        assert_eq!(
+            ResourceId::parse("connection:../vault"),
+            Err(IdError::TraversalForbidden)
+        );
+        assert!(matches!(
+            ResourceId::parse("connection:home\u{200B}-assistant"),
+            Err(IdError::InvisibleCharacter { .. })
+        ));
+
+        let group = ActionGroup::new("lock_door").unwrap();
+        assert_eq!(group.as_str(), "lock_door");
+        assert_eq!("lights".parse::<ActionGroup>().unwrap().as_str(), "lights");
+        assert!(matches!(
+            ActionGroup::parse("Lights"),
+            Err(IdError::LeadingCharacter { ch: 'L' })
+        ));
+        assert!(matches!(
+            ActionGroup::parse("lock door"),
+            Err(IdError::InvalidCharacter { ch: ' ', .. })
+        ));
+        assert!(matches!(
+            ActionGroup::parse(&"a".repeat(ACTION_GROUP_MAX_LEN + 1)),
+            Err(IdError::TooLong { .. })
+        ));
+        // Built-in effect names are fine as group names; only custom effects reserve them.
+        assert!(ActionGroup::parse("payment").is_ok());
+        assert!(serde_json::from_str::<ActionGroup>(r#""lock door""#).is_err());
     }
 
     #[test]

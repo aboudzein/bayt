@@ -3,7 +3,8 @@
 //! Instead of performing I/O to ask a user mid-decision, [`ReferenceMonitor::evaluate`] yields an
 //! explicit algebraic-effect [`Decision`]:
 //! - [`Decision::Allow`], with a commit handle ([`Authorization`]);
-//! - [`Decision::Deny`], when invalidated by malformed inputs, revocations, or spend caps; or
+//! - [`Decision::Deny`], when invalidated by malformed inputs, revocations, a policy rule set to
+//!   [`PolicyAction::Deny`] ("never"), or spend caps; or
 //! - [`Decision::Elevate`], yielding an [`ElevationRequest`] for the host runtime to handle and
 //!   later feed back via [`ElevationLifecycle::grant`] and [`ReferenceMonitor::add_grant`].
 
@@ -16,7 +17,7 @@ use crate::budget::{BudgetLedger, PeriodKey};
 use crate::display::CanonicalDisplay;
 use crate::effect::{EffectClass, EffectRequest, PayloadDigest};
 use crate::error::{BudgetError, CapabilityError, ElevationError, PolicyError};
-use crate::fixed_core::PolicyTable;
+use crate::fixed_core::{PolicyAction, PolicyDenial, PolicyScope, PolicyTable};
 use crate::grant::{CapabilityGrant, GrantId, ScopeConstraint, UseLimit};
 use crate::principal::{Authority, PrincipalId};
 use crate::revocation::{RevocationReason, RevocationSet};
@@ -440,6 +441,9 @@ pub enum DenyReason {
     Revoked(RevocationReason),
     /// A structured spend request failed the spend cap check.
     BudgetExceeded(BudgetError),
+    /// A global or scoped policy rule is [`PolicyAction::Deny`]: the effect is never allowed, and
+    /// no grant or elevation can authorize it.
+    Never(PolicyDenial),
 }
 
 impl fmt::Display for DenyReason {
@@ -448,6 +452,7 @@ impl fmt::Display for DenyReason {
             Self::InvalidRequest(reason) => write!(f, "invalid request: {reason}"),
             Self::Revoked(reason) => write!(f, "revoked: {reason}"),
             Self::BudgetExceeded(err) => write!(f, "budget exceeded: {err}"),
+            Self::Never(denial) => write!(f, "never allowed by policy: {denial}"),
         }
     }
 }
@@ -541,6 +546,32 @@ impl ReferenceMonitor {
         authority: Authority,
     ) -> Result<(), PolicyError> {
         self.policy.set_rule(effect, authority)
+    }
+
+    /// Sets the global [`PolicyAction`] for `effect` on the monitor's [`PolicyTable`].
+    ///
+    /// # Errors
+    ///
+    /// Returns [`PolicyError`] if the action weakens a fixed-core class.
+    pub fn set_policy_action(
+        &mut self,
+        effect: EffectClass,
+        action: PolicyAction,
+    ) -> Result<(), PolicyError> {
+        self.policy.set_action(effect, action)
+    }
+
+    /// Sets a scoped rule on the monitor's [`PolicyTable`].
+    ///
+    /// # Errors
+    ///
+    /// Returns [`PolicyError`] if the scope is empty or the rule weakens a fixed-core class.
+    pub fn set_scoped_policy_rule(
+        &mut self,
+        scope: PolicyScope,
+        action: PolicyAction,
+    ) -> Result<(), PolicyError> {
+        self.policy.set_scoped_rule(scope, action)
     }
 
     /// Locks `principal` to [`Authority::Owner`] in the monitor's policy table.
@@ -656,6 +687,17 @@ impl ReferenceMonitor {
             )));
         }
 
+        // A `Deny` rule is checked before any grant is consulted, so nothing can bypass it.
+        let required_authority = match self.policy.resolve(
+            &req.actor,
+            &effective_class,
+            req.resource.as_ref(),
+            req.action_group.as_ref(),
+        ) {
+            Ok(authority) => authority,
+            Err(denial) => return Decision::Deny(DenyReason::Never(denial)),
+        };
+
         if let Some(amount) = &req.money {
             let period_result = match period {
                 Some(p) => Ok(p.clone()),
@@ -670,10 +712,6 @@ impl ReferenceMonitor {
                 Err(err) => return Decision::Deny(DenyReason::BudgetExceeded(err)),
             }
         }
-
-        let required_authority = self
-            .policy
-            .effective_authority(&req.actor, &effective_class);
 
         let mut candidates: Vec<&CapabilityGrant> = self
             .grants
@@ -807,6 +845,16 @@ impl ReferenceMonitor {
             });
         }
 
+        let required = self
+            .policy
+            .resolve(
+                &req.actor,
+                &effective_class,
+                req.resource.as_ref(),
+                req.action_group.as_ref(),
+            )
+            .map_err(CapabilityError::PolicyDenied)?;
+
         let active_period = if req.money.is_some() {
             Some(match period {
                 Some(p) => p.clone(),
@@ -819,10 +867,6 @@ impl ReferenceMonitor {
         if let (Some(amount), Some(active_p)) = (&req.money, &active_period) {
             let _remaining = self.budget.check(&req.actor, active_p, amount)?;
         }
-
-        let required = self
-            .policy
-            .effective_authority(&req.actor, &effective_class);
 
         match auth {
             Authorization::Grant {
@@ -1080,6 +1124,8 @@ mod tests {
             scope_id: None,
             money: Some(MoneyAmount::new(1_500, CurrencyCode::new("USD").unwrap())),
             attachments: Vec::new(),
+            resource: None,
+            action_group: None,
         };
         let mut monitor = monitor;
         monitor.budget_mut().set_cap(
@@ -1167,6 +1213,8 @@ mod tests {
             scope_id: Some(ScopeId::new("job:9").unwrap()),
             money: None,
             attachments: Vec::new(),
+            resource: None,
+            action_group: None,
         };
         let child = parent
             .attenuate_to_request(
@@ -1204,6 +1252,8 @@ mod tests {
             scope_id: None,
             money: None,
             attachments: Vec::new(),
+            resource: None,
+            action_group: None,
         };
         let local_auth = match monitor.evaluate(&local_req, 250) {
             Decision::Allow(a) => a,
