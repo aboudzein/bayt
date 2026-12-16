@@ -3,14 +3,32 @@
 //!
 //! No configurable policy may delegate or skip approval for the four fixed-core effect classes
 //! ([`EffectClass::Payment`], [`EffectClass::Credential`], [`EffectClass::SecretAccess`],
-//! [`EffectClass::AccountSecurity`]): they always require [`Authority::Owner`].
+//! [`EffectClass::AccountSecurity`]): they always require [`Authority::Owner`], or are tightened
+//! further to [`PolicyAction::Deny`] ("never").
+//!
+//! # Policy resolution
+//!
+//! [`PolicyTable::resolve`] decides what an effect needs, in this order:
+//!
+//! 1. A global [`PolicyAction::Deny`] for the effective class: never allowed.
+//! 2. Any matching [`PolicyScope`] rule set to [`PolicyAction::Deny`]: never allowed. A `Deny`
+//!    at any level wins over every other rule, however specific.
+//! 3. A fixed-core class or an owner-locked principal: [`Authority::Owner`].
+//! 4. The most specific matching scoped rule (ties resolve to the stricter requirement).
+//! 5. The global rule for the class.
+//! 6. Otherwise [`Authority::Owner`] (fail closed).
+//!
+//! So a scoped rule can set a connection's own defaults for non-fixed-core actions (for example
+//! `lights` autonomous, `lock_door` owner-approved, `change_automations` never), but it can never
+//! loosen a fixed-core class below `Owner` or lift a `Deny` set anywhere else.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::fmt;
 
-use serde::{Deserialize, Deserializer, Serialize};
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::display::is_invisible;
-use crate::effect::{EffectClass, EffectRequest};
+use crate::effect::{ActionGroup, EffectClass, EffectRequest, ResourceId};
 use crate::error::PolicyError;
 use crate::principal::{Authority, PrincipalId};
 
@@ -370,15 +388,240 @@ pub struct PolicyRule {
     pub authority: Authority,
 }
 
-/// Policy configuration mapping effect classes to minimum required [`Authority`] and optional
-/// owner-locked principals.
+/// What a policy rule demands for a matching effect.
+///
+/// Strictness forms a lattice: `Require(Autonomous)` < `Require(Issuer(_))` <
+/// `Require(Owner)` < `Deny`, with two different issuers incomparable (their join is `Owner`).
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum PolicyAction {
+    /// The effect needs approval from at least this authority, unless a covering grant applies.
+    /// `Require(Authority::Autonomous)` means the effect runs without asking.
+    Require(Authority),
+    /// The effect is never allowed: no [`CapabilityGrant`](crate::grant::CapabilityGrant),
+    /// elevation, or owner approval can authorize it.
+    Deny,
+}
+
+impl PolicyAction {
+    /// Runs without asking (`Require(Authority::Autonomous)`).
+    pub const ALLOW: Self = Self::Require(Authority::Autonomous);
+    /// Asks the owner (`Require(Authority::Owner)`).
+    pub const ASK_OWNER: Self = Self::Require(Authority::Owner);
+
+    /// Returns `true` if this action is [`PolicyAction::Deny`].
+    #[must_use]
+    pub const fn is_deny(&self) -> bool {
+        matches!(self, Self::Deny)
+    }
+
+    /// Returns the required authority, or `None` for [`PolicyAction::Deny`].
+    #[must_use]
+    pub const fn required_authority(&self) -> Option<&Authority> {
+        match self {
+            Self::Require(authority) => Some(authority),
+            Self::Deny => None,
+        }
+    }
+
+    /// Returns `true` if every authority that satisfies `self` also satisfies `other`, so
+    /// replacing `other` with `self` never loosens policy.
+    #[must_use]
+    pub fn is_at_least_as_strict_as(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Deny, _) => true,
+            (Self::Require(_), Self::Deny) => false,
+            (Self::Require(mine), Self::Require(theirs)) => mine.satisfies(theirs),
+        }
+    }
+
+    /// Returns the least strict action at least as strict as both `self` and `other`.
+    #[must_use]
+    pub fn stricter(self, other: Self) -> Self {
+        if self.is_at_least_as_strict_as(&other) {
+            self
+        } else if other.is_at_least_as_strict_as(&self) {
+            other
+        } else {
+            Self::ASK_OWNER
+        }
+    }
+}
+
+impl fmt::Display for PolicyAction {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Require(Authority::Autonomous) => f.write_str("allow"),
+            Self::Require(authority) => write!(f, "require {authority}"),
+            Self::Deny => f.write_str("never"),
+        }
+    }
+}
+
+/// Selector of a scoped policy rule: which resource, action group, and effect class it covers.
+///
+/// Every `Some` field must equal the request's value for the rule to match; `None` matches any
+/// value. A scope must name a `resource` or an `action_group` (a rule keyed only by effect class
+/// is a global rule: use [`PolicyTable::set_action`]).
+#[derive(Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub struct PolicyScope {
+    /// Resource or connection the rule applies to (for example `"connection:home-assistant"`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub resource: Option<ResourceId>,
+    /// Action group the rule applies to (for example `"lock_door"`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub action_group: Option<ActionGroup>,
+    /// Effective class the rule applies to, matched after fixed-core raising.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub effect: Option<EffectClass>,
+}
+
+impl PolicyScope {
+    /// A scope covering every action on `resource`.
+    #[must_use]
+    pub const fn resource(resource: ResourceId) -> Self {
+        Self {
+            resource: Some(resource),
+            action_group: None,
+            effect: None,
+        }
+    }
+
+    /// A scope covering `action_group` on every resource.
+    #[must_use]
+    pub const fn action_group(action_group: ActionGroup) -> Self {
+        Self {
+            resource: None,
+            action_group: Some(action_group),
+            effect: None,
+        }
+    }
+
+    /// Narrows this scope to `action_group`.
+    #[must_use]
+    pub fn with_action_group(mut self, action_group: ActionGroup) -> Self {
+        self.action_group = Some(action_group);
+        self
+    }
+
+    /// Narrows this scope to the effective class `effect`.
+    #[must_use]
+    pub fn with_effect(mut self, effect: EffectClass) -> Self {
+        self.effect = Some(effect);
+        self
+    }
+
+    /// Returns `true` if this scope covers an effect of `effective_class` on `resource` in
+    /// `action_group`.
+    #[must_use]
+    pub fn matches(
+        &self,
+        effective_class: &EffectClass,
+        resource: Option<&ResourceId>,
+        action_group: Option<&ActionGroup>,
+    ) -> bool {
+        self.resource.as_ref().is_none_or(|r| Some(r) == resource)
+            && self
+                .action_group
+                .as_ref()
+                .is_none_or(|g| Some(g) == action_group)
+            && self.effect.as_ref().is_none_or(|e| e == effective_class)
+    }
+
+    /// Number of fields the scope pins down; a higher count is more specific.
+    #[must_use]
+    pub const fn specificity(&self) -> u8 {
+        self.resource.is_some() as u8
+            + self.action_group.is_some() as u8
+            + self.effect.is_some() as u8
+    }
+
+    fn validate(&self, action: &PolicyAction) -> Result<(), PolicyError> {
+        if self.resource.is_none() && self.action_group.is_none() {
+            return Err(PolicyError::UnscopedRule);
+        }
+        if let Some(effect) = &self.effect {
+            validate_action(effect, action)?;
+        }
+        Ok(())
+    }
+}
+
+impl fmt::Display for PolicyScope {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let mut parts = Vec::with_capacity(3);
+        if let Some(resource) = &self.resource {
+            parts.push(format!("resource `{resource}`"));
+        }
+        if let Some(group) = &self.action_group {
+            parts.push(format!("action group `{group}`"));
+        }
+        if let Some(effect) = &self.effect {
+            parts.push(format!("effect `{effect}`"));
+        }
+        if parts.is_empty() {
+            f.write_str("any")
+        } else {
+            f.write_str(&parts.join(", "))
+        }
+    }
+}
+
+/// One serialized scoped policy rule: a [`PolicyScope`] and the [`PolicyAction`] it demands.
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct ScopedPolicy {
+    /// What the rule covers.
+    pub scope: PolicyScope,
+    /// What the rule demands.
+    pub action: PolicyAction,
+}
+
+/// Why [`PolicyTable::resolve`] refused an effect outright.
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct PolicyDenial {
+    /// Effective class of the refused effect.
+    pub effective_class: EffectClass,
+    /// The scoped rule that denied it, or `None` for the global rule on the class.
+    pub scope: Option<PolicyScope>,
+}
+
+impl fmt::Display for PolicyDenial {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match &self.scope {
+            Some(scope) => write!(f, "`{}` is never allowed on {scope}", self.effective_class),
+            None => write!(f, "`{}` is never allowed", self.effective_class),
+        }
+    }
+}
+
+/// Policy configuration mapping effect classes to minimum required [`Authority`] or
+/// [`PolicyAction::Deny`], scoped per-resource and per-action-group rules, and owner-locked
+/// principals.
 ///
 /// Deserializing a [`PolicyTable`] re-runs [`PolicyTable::validate`] so malformed or tampered
-/// configuration cannot smuggle loosened fixed-core rules.
+/// configuration cannot smuggle loosened fixed-core rules. Tables serialized before `Deny` and
+/// scoped rules existed deserialize unchanged, and tables without them serialize to the same JSON
+/// as before.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 pub struct PolicyTable {
     rules: BTreeMap<EffectClass, Authority>,
     owner_locked_principals: BTreeSet<PrincipalId>,
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
+    denied: BTreeSet<EffectClass>,
+    #[serde(
+        skip_serializing_if = "BTreeMap::is_empty",
+        serialize_with = "serialize_scoped"
+    )]
+    scoped: BTreeMap<PolicyScope, PolicyAction>,
+}
+
+fn serialize_scoped<S: Serializer>(
+    scoped: &BTreeMap<PolicyScope, PolicyAction>,
+    serializer: S,
+) -> Result<S::Ok, S::Error> {
+    serializer.collect_seq(scoped.iter().map(|(scope, action)| ScopedPolicy {
+        scope: scope.clone(),
+        action: action.clone(),
+    }))
 }
 
 #[derive(Deserialize)]
@@ -387,14 +630,29 @@ struct RawPolicyTable {
     rules: BTreeMap<EffectClass, Authority>,
     #[serde(default)]
     owner_locked_principals: BTreeSet<PrincipalId>,
+    #[serde(default)]
+    denied: BTreeSet<EffectClass>,
+    #[serde(default)]
+    scoped: Vec<ScopedPolicy>,
 }
 
 impl<'de> Deserialize<'de> for PolicyTable {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let raw = RawPolicyTable::deserialize(deserializer)?;
+        let mut scoped = BTreeMap::new();
+        for rule in raw.scoped {
+            if scoped.contains_key(&rule.scope) {
+                return Err(serde::de::Error::custom(PolicyError::DuplicateScope(
+                    rule.scope,
+                )));
+            }
+            scoped.insert(rule.scope, rule.action);
+        }
         let table = Self {
             rules: raw.rules,
             owner_locked_principals: raw.owner_locked_principals,
+            denied: raw.denied,
+            scoped,
         };
         table.validate().map_err(serde::de::Error::custom)?;
         Ok(table)
@@ -409,6 +667,8 @@ impl PolicyTable {
         Self {
             rules: BTreeMap::new(),
             owner_locked_principals: BTreeSet::new(),
+            denied: BTreeSet::new(),
+            scoped: BTreeMap::new(),
         }
     }
 
@@ -432,7 +692,7 @@ impl PolicyTable {
     }
 
     /// Sets or updates the rule for `effect`, refusing any attempt to assign a fixed-core class
-    /// to an authority weaker than [`Authority::Owner`].
+    /// to an authority weaker than [`Authority::Owner`]. Replaces a `Deny` on `effect`.
     ///
     /// # Errors
     ///
@@ -444,8 +704,88 @@ impl PolicyTable {
         authority: Authority,
     ) -> Result<(), PolicyError> {
         validate_rule(&effect, &authority)?;
+        self.denied.remove(&effect);
         self.rules.insert(effect, authority);
         Ok(())
+    }
+
+    /// Marks `effect` as never allowed ([`PolicyAction::Deny`]), replacing any authority rule.
+    ///
+    /// This is always permitted for fixed-core classes because it only tightens them: for
+    /// example `set_deny(EffectClass::Payment)` makes an agent that can never pay.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`PolicyError::InvalidEffectClass`] if `effect` is an invalid custom class.
+    pub fn set_deny(&mut self, effect: EffectClass) -> Result<(), PolicyError> {
+        validate_action(&effect, &PolicyAction::Deny)?;
+        self.rules.remove(&effect);
+        self.denied.insert(effect);
+        Ok(())
+    }
+
+    /// Sets the global [`PolicyAction`] for `effect` (see [`Self::set_rule`] and
+    /// [`Self::set_deny`]).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`PolicyError`] if the action weakens a fixed-core effect or `effect` is an invalid
+    /// custom class.
+    pub fn set_action(
+        &mut self,
+        effect: EffectClass,
+        action: PolicyAction,
+    ) -> Result<(), PolicyError> {
+        match action {
+            PolicyAction::Require(authority) => self.set_rule(effect, authority),
+            PolicyAction::Deny => self.set_deny(effect),
+        }
+    }
+
+    /// Removes the global rule or `Deny` for `effect`, returning what was set. The class then
+    /// fails closed to [`Authority::Owner`].
+    pub fn remove_rule(&mut self, effect: &EffectClass) -> Option<PolicyAction> {
+        if self.denied.remove(effect) {
+            return Some(PolicyAction::Deny);
+        }
+        self.rules.remove(effect).map(PolicyAction::Require)
+    }
+
+    /// Returns the global [`PolicyAction`] configured for `effect`, if any.
+    #[must_use]
+    pub fn action(&self, effect: &EffectClass) -> Option<PolicyAction> {
+        if self.denied.contains(effect) {
+            return Some(PolicyAction::Deny);
+        }
+        self.rules.get(effect).cloned().map(PolicyAction::Require)
+    }
+
+    /// Sets or replaces the scoped rule for `scope`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`PolicyError::UnscopedRule`] if `scope` names neither a resource nor an action
+    /// group, or [`PolicyError::FixedCoreLoosening`] if it pins a fixed-core class to anything
+    /// other than `Require(Owner)` or `Deny`.
+    pub fn set_scoped_rule(
+        &mut self,
+        scope: PolicyScope,
+        action: PolicyAction,
+    ) -> Result<(), PolicyError> {
+        scope.validate(&action)?;
+        self.scoped.insert(scope, action);
+        Ok(())
+    }
+
+    /// Removes the scoped rule for `scope`, returning its action.
+    pub fn remove_scoped_rule(&mut self, scope: &PolicyScope) -> Option<PolicyAction> {
+        self.scoped.remove(scope)
+    }
+
+    /// Returns the scoped rules, ordered by scope.
+    #[must_use]
+    pub const fn scoped_rules(&self) -> &BTreeMap<PolicyScope, PolicyAction> {
+        &self.scoped
     }
 
     /// Marks `principal` as locked to [`Authority::Owner`] regardless of per-effect policy rules.
@@ -459,10 +799,17 @@ impl PolicyTable {
         self.owner_locked_principals.contains(principal)
     }
 
-    /// Returns the configured policy rules.
+    /// Returns the configured global authority rules (classes set to `Deny` are in
+    /// [`Self::denied`] instead).
     #[must_use]
     pub const fn rules(&self) -> &BTreeMap<EffectClass, Authority> {
         &self.rules
+    }
+
+    /// Returns the effect classes globally set to [`PolicyAction::Deny`].
+    #[must_use]
+    pub const fn denied(&self) -> &BTreeSet<EffectClass> {
+        &self.denied
     }
 
     /// Returns the set of owner-locked principals.
@@ -475,35 +822,144 @@ impl PolicyTable {
     ///
     /// # Errors
     ///
-    /// Returns [`PolicyError`] if any rule loosens a fixed-core class or names an invalid custom
-    /// class.
+    /// Returns [`PolicyError`] if any rule loosens a fixed-core class, names an invalid custom
+    /// class, sets both an authority and `Deny` for one class, or is scoped to nothing.
     pub fn validate(&self) -> Result<(), PolicyError> {
         for (effect, authority) in &self.rules {
             validate_rule(effect, authority)?;
+            if self.denied.contains(effect) {
+                return Err(PolicyError::DuplicateEffect(effect.clone()));
+            }
+        }
+        for effect in &self.denied {
+            validate_action(effect, &PolicyAction::Deny)?;
+        }
+        for (scope, action) in &self.scoped {
+            scope.validate(action)?;
         }
         Ok(())
     }
 
-    /// Resolves the effective required [`Authority`] for `actor` and `effective_class`.
+    /// Resolves what `actor` needs to perform an effect of `effective_class` on `resource` in
+    /// `action_group`, following the order in the [module docs](self).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`PolicyDenial`] when a global or matching scoped rule is
+    /// [`PolicyAction::Deny`].
+    pub fn resolve(
+        &self,
+        actor: &PrincipalId,
+        effective_class: &EffectClass,
+        resource: Option<&ResourceId>,
+        action_group: Option<&ActionGroup>,
+    ) -> Result<Authority, PolicyDenial> {
+        if self.denied.contains(effective_class) {
+            return Err(PolicyDenial {
+                effective_class: effective_class.clone(),
+                scope: None,
+            });
+        }
+
+        // Most specific matching scoped rule; equally specific rules combine to the stricter.
+        let mut best: Option<(u8, PolicyAction)> = None;
+        for scope in candidate_scopes(effective_class, resource, action_group) {
+            let Some(action) = self.scoped.get(&scope) else {
+                continue;
+            };
+            if action.is_deny() {
+                return Err(PolicyDenial {
+                    effective_class: effective_class.clone(),
+                    scope: Some(scope),
+                });
+            }
+            let rank = scope.specificity();
+            best = Some(match best.take() {
+                Some((best_rank, best_action)) if best_rank > rank => (best_rank, best_action),
+                Some((best_rank, best_action)) if best_rank == rank => {
+                    (rank, best_action.stricter(action.clone()))
+                }
+                _ => (rank, action.clone()),
+            });
+        }
+
+        if effective_class.is_fixed_core() || self.owner_locked_principals.contains(actor) {
+            return Ok(Authority::Owner);
+        }
+        if let Some((_, PolicyAction::Require(authority))) = best {
+            return Ok(authority);
+        }
+        Ok(self
+            .rules
+            .get(effective_class)
+            .cloned()
+            .unwrap_or(Authority::Owner))
+    }
+
+    /// Resolves policy for `req` using its effective class, resource, and action group.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`PolicyDenial`] when the request is never allowed.
+    pub fn resolve_request(&self, req: &EffectRequest) -> Result<Authority, PolicyDenial> {
+        self.resolve(
+            &req.actor,
+            &req.effective_class(),
+            req.resource.as_ref(),
+            req.action_group.as_ref(),
+        )
+    }
+
+    /// Resolves the effective required [`Authority`] for `actor` and `effective_class` from global
+    /// rules alone (no resource or action group).
     ///
     /// Defense-in-depth guarantees:
     /// 1. Any fixed-core class always yields [`Authority::Owner`].
     /// 2. Any owner-locked principal always yields [`Authority::Owner`].
     /// 3. Unconfigured effect classes fail closed to [`Authority::Owner`].
+    /// 4. A class set to [`PolicyAction::Deny`] yields [`Authority::Owner`] here; use
+    ///    [`Self::resolve`] to see the denial. The reference monitor always refuses it.
     #[must_use]
     pub fn effective_authority(
         &self,
         actor: &PrincipalId,
         effective_class: &EffectClass,
     ) -> Authority {
-        if effective_class.is_fixed_core() || self.owner_locked_principals.contains(actor) {
-            return Authority::Owner;
-        }
-        self.rules
-            .get(effective_class)
-            .cloned()
+        self.resolve(actor, effective_class, None, None)
             .unwrap_or(Authority::Owner)
     }
+}
+
+/// Every scope key that could match an effect, without the unscoped (effect-only) keys.
+fn candidate_scopes(
+    effective_class: &EffectClass,
+    resource: Option<&ResourceId>,
+    action_group: Option<&ActionGroup>,
+) -> Vec<PolicyScope> {
+    let resources: Vec<Option<ResourceId>> = match resource {
+        Some(r) => vec![Some(r.clone()), None],
+        None => vec![None],
+    };
+    let groups: Vec<Option<ActionGroup>> = match action_group {
+        Some(g) => vec![Some(g.clone()), None],
+        None => vec![None],
+    };
+    let mut out = Vec::with_capacity(6);
+    for res in &resources {
+        for group in &groups {
+            if res.is_none() && group.is_none() {
+                continue;
+            }
+            for effect in [Some(effective_class.clone()), None] {
+                out.push(PolicyScope {
+                    resource: res.clone(),
+                    action_group: group.clone(),
+                    effect,
+                });
+            }
+        }
+    }
+    out
 }
 
 fn validate_rule(effect: &EffectClass, authority: &Authority) -> Result<(), PolicyError> {
@@ -517,6 +973,18 @@ fn validate_rule(effect: &EffectClass, authority: &Authority) -> Result<(), Poli
         });
     }
     Ok(())
+}
+
+fn validate_action(effect: &EffectClass, action: &PolicyAction) -> Result<(), PolicyError> {
+    match action {
+        PolicyAction::Require(authority) => validate_rule(effect, authority),
+        PolicyAction::Deny => {
+            if let EffectClass::Custom(name) = effect {
+                let _ = EffectClass::custom(name.clone())?;
+            }
+            Ok(())
+        }
+    }
 }
 
 #[cfg(test)]

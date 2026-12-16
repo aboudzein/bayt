@@ -138,6 +138,8 @@ fn build_release_post(v: &ReleasePostVector) -> EffectRequest {
         scope_id: Some(ScopeId::new(&v.scope_id).unwrap()),
         money: None,
         attachments,
+        resource: None,
+        action_group: None,
     }
 }
 
@@ -192,6 +194,8 @@ fn payload_canonical_bytes_and_digests_match_golden_vectors() {
         scope_id: None,
         money: None,
         attachments: Vec::new(),
+        resource: None,
+        action_group: None,
     };
     assert_eq!(
         spoof.effective_class(),
@@ -227,6 +231,8 @@ fn payload_canonical_bytes_and_digests_match_golden_vectors() {
             CurrencyCode::new(&pay_v.money.currency).unwrap(),
         )),
         attachments: Vec::new(),
+        resource: None,
+        action_group: None,
     };
     assert_eq!(
         pay.effective_class(),

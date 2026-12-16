@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::budget::PeriodKey;
 use crate::effect::{EffectClass, PayloadDigest};
+use crate::fixed_core::{PolicyDenial, PolicyScope};
 use crate::grant::GrantId;
 use crate::monitor::ElevationState;
 use crate::principal::{Authority, PrincipalId};
@@ -99,6 +100,12 @@ pub enum PolicyError {
     /// An effect class inside a rule failed identifier validation.
     #[error("invalid custom effect class in policy rule: {0}")]
     InvalidEffectClass(#[from] IdError),
+    /// A scoped rule named neither a resource nor an action group.
+    #[error("scoped policy rule must name a resource or an action group")]
+    UnscopedRule,
+    /// Two scoped rules were supplied for the same [`PolicyScope`].
+    #[error("duplicate scoped policy rule for {0}")]
+    DuplicateScope(PolicyScope),
 }
 
 /// Why [`CapabilityGrant::attenuate`](crate::grant::CapabilityGrant::attenuate) rejected a
@@ -282,6 +289,9 @@ pub enum CapabilityError {
         /// Why the grant cannot be used.
         reason: String,
     },
+    /// Policy never allows the effect, so no grant or approval can commit it.
+    #[error("policy denied: {0}")]
+    PolicyDenied(PolicyDenial),
     /// Parent lineage formed a cycle.
     #[error("cycle detected in parent lineage at grant `{grant_id}`")]
     GrantLineageCycle {

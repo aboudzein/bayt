@@ -9,7 +9,9 @@ use std::fmt::{self, Write as _};
 
 use serde::{Deserialize, Serialize};
 
-use crate::effect::{EffectClass, EffectRequest, MoneyAmount, PayloadDigest, ScopeId};
+use crate::effect::{
+    ActionGroup, EffectClass, EffectRequest, MoneyAmount, PayloadDigest, ResourceId, ScopeId,
+};
 use crate::principal::PrincipalId;
 
 /// Unicode 16 General Category `Cf` (format) codepoint ranges.
@@ -109,6 +111,12 @@ pub struct CanonicalDisplay {
     pub summary: String,
     /// Escaped outward text payload, if present.
     pub text: Option<String>,
+    /// Resource or connection the effect acts on, if present.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub resource: Option<ResourceId>,
+    /// Action group within the resource, if present.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub action_group: Option<ActionGroup>,
     /// Scope identifier, if present.
     pub scope_id: Option<ScopeId>,
     /// Structured payment amount, if present.
@@ -168,6 +176,8 @@ impl CanonicalDisplay {
             target,
             summary,
             text,
+            resource: req.resource.clone(),
+            action_group: req.action_group.clone(),
             scope_id: req.scope_id.clone(),
             money: req.money.clone(),
             attachments,
@@ -198,6 +208,12 @@ impl CanonicalDisplay {
         }
         let _ = writeln!(out, "target: {}", self.target);
         let _ = writeln!(out, "summary: {}", self.summary);
+        if let Some(resource) = &self.resource {
+            let _ = writeln!(out, "resource: {resource}");
+        }
+        if let Some(group) = &self.action_group {
+            let _ = writeln!(out, "action_group: {group}");
+        }
         if let Some(scope) = &self.scope_id {
             let _ = writeln!(out, "scope: {scope}");
         }
@@ -266,6 +282,8 @@ mod tests {
             scope_id: Some(ScopeId::new("job:42").unwrap()),
             money: Some(MoneyAmount::new(1500, CurrencyCode::new("USD").unwrap())),
             attachments: vec![AttachmentDigest::of("note.txt", b"hi")],
+            resource: None,
+            action_group: None,
         };
 
         let disp = req.canonical_display();

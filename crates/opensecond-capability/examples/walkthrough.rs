@@ -6,10 +6,11 @@ use std::collections::BTreeSet;
 use std::error::Error;
 
 use opensecond_capability::{
-    AttachmentDigest, AttenuationSpec, Authority, BudgetCap, CapabilityGrant, CurrencyCode,
-    DEFAULT_GRANTED_TTL_SECS, DEFAULT_PENDING_TTL_SECS, Decision, EffectClass, EffectRequest,
-    ElevationLifecycle, GrantId, MoneyAmount, PeriodKey, PolicyTable, PrincipalId,
-    ReferenceMonitor, ScopeConstraint, ScopeId, UseLimit,
+    ActionGroup, AttachmentDigest, AttenuationSpec, Authority, BudgetCap, CapabilityGrant,
+    CurrencyCode, DEFAULT_GRANTED_TTL_SECS, DEFAULT_PENDING_TTL_SECS, Decision, DenyReason,
+    EffectClass, EffectRequest, ElevationLifecycle, GrantId, MoneyAmount, PeriodKey, PolicyAction,
+    PolicyScope, PolicyTable, PrincipalId, ReferenceMonitor, ResourceId, ScopeConstraint, ScopeId,
+    UseLimit,
 };
 
 const NOW: u64 = 1_800_000_000;
@@ -27,6 +28,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     demo_spoof_and_single_use(&mut monitor, &worker, &job_scope)?;
     let safe_msg = demo_attenuation(&mut monitor, &worker, &job_scope)?;
     demo_spend_cap_and_revocation(&mut monitor, &worker, &usd, &safe_msg)?;
+    demo_never_and_connection_rules(&worker, &usd)?;
 
     println!("\nWalkthrough passed.");
     Ok(())
@@ -68,6 +70,8 @@ fn demo_local_compute(
         scope_id: Some(job_scope.clone()),
         money: None,
         attachments: Vec::new(),
+        resource: None,
+        action_group: None,
     };
     let decision = monitor.evaluate(&local_req, NOW);
     println!("\n2. LocalCompute with security terms in summary:");
@@ -95,6 +99,8 @@ fn demo_spoof_and_single_use(
         scope_id: Some(job_scope.clone()),
         money: None,
         attachments: vec![AttachmentDigest::of("note.txt", b"payload-v1")],
+        resource: None,
+        action_group: None,
     };
     let Decision::Elevate(elev) = monitor.evaluate(&spoofed_req, NOW) else {
         return Err("expected Elevate for spoofed message".into());
@@ -196,6 +202,8 @@ fn demo_attenuation(
         scope_id: Some(job_scope.clone()),
         money: None,
         attachments: Vec::new(),
+        resource: None,
+        action_group: None,
     };
     let child = parent.attenuate_to_request(
         GrantId::new("grant-job-child")?,
@@ -229,6 +237,8 @@ fn demo_spend_cap_and_revocation(
         scope_id: None,
         money: Some(MoneyAmount::new(6_000, usd.clone())),
         attachments: Vec::new(),
+        resource: None,
+        action_group: None,
     };
     let cap_decision = monitor.evaluate_in_period(&over_cap, NOW + 40, &period);
     println!("\n6. Spend cap refusal (period={period}):");
@@ -262,4 +272,64 @@ fn hex_preview(bytes: &[u8], max_bytes: usize) -> String {
         out.push_str("...");
     }
     out
+}
+
+fn demo_never_and_connection_rules(
+    worker: &PrincipalId,
+    usd: &CurrencyCode,
+) -> Result<(), Box<dyn Error>> {
+    let home = ResourceId::new("connection:home-assistant")?;
+    let device = EffectClass::custom("device_control")?;
+
+    let mut policy = PolicyTable::new();
+    // Tightening a fixed-core class is always allowed: this agent can never pay.
+    policy.set_deny(EffectClass::Payment)?;
+    let on_home = PolicyScope::resource(home.clone());
+    for (group, action) in [
+        ("lights", PolicyAction::ALLOW),
+        ("lock_door", PolicyAction::ASK_OWNER),
+        ("change_automations", PolicyAction::Deny),
+    ] {
+        policy.set_scoped_rule(
+            on_home.clone().with_action_group(ActionGroup::new(group)?),
+            action,
+        )?;
+    }
+    let monitor = ReferenceMonitor::new(policy)?;
+
+    println!("\n8. Never rules and per-connection defaults:");
+    let pay = EffectRequest {
+        actor: worker.clone(),
+        declared_class: EffectClass::Payment,
+        target: "store.example.com/checkout".to_owned(),
+        summary: "buy bulbs".to_owned(),
+        text: None,
+        scope_id: None,
+        money: Some(MoneyAmount::new(1_299, usd.clone())),
+        attachments: Vec::new(),
+        resource: None,
+        action_group: None,
+    };
+    let decision = monitor.evaluate(&pay, NOW);
+    println!("   payment: {decision:?}");
+    assert!(matches!(decision, Decision::Deny(DenyReason::Never(_))));
+
+    for group in ["lights", "lock_door", "change_automations"] {
+        let req = EffectRequest {
+            declared_class: device.clone(),
+            target: "house/main-floor".to_owned(),
+            summary: format!("{group} action"),
+            money: None,
+            resource: Some(home.clone()),
+            action_group: Some(ActionGroup::new(group)?),
+            ..pay.clone()
+        };
+        let outcome = match monitor.evaluate(&req, NOW) {
+            Decision::Allow(_) => "allow".to_owned(),
+            Decision::Elevate(elev) => format!("ask {}", elev.required_authority),
+            Decision::Deny(reason) => format!("deny ({reason})"),
+        };
+        println!("   {home} / {group}: {outcome}");
+    }
+    Ok(())
 }

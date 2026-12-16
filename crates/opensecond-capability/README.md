@@ -7,8 +7,8 @@
 An autonomous agent proposes side effects—reading local state, publishing a post, sending an external message, moving money, or accessing a credential—and a host needs deterministic, non-bypassable enforcement without baking wall clocks, databases, or prompt channels into its security core.
 
 - **Input.** An explicit [`EffectRequest`](src/effect.rs) naming the acting [`PrincipalId`](src/principal.rs), declared [`EffectClass`](src/effect.rs), target, summary, optional outward text, optional [`ScopeId`](src/effect.rs), optional [`MoneyAmount`](src/effect.rs), and [`AttachmentDigest`](src/effect.rs) list, evaluated by a [`ReferenceMonitor`](src/monitor.rs) at timestamp `now: u64`.
-- **What happens.** [`raise_effect`](src/fixed_core.rs) classifies structured money and outward message text (after stripping invisible Unicode characters) so sensitive actions always rise into the `Owner`-only fixed core, while leaving local and code-lifecycle actions (`Read`, `LocalCompute`, `WorkspaceWrite`, `CodePush`, `CodeMerge`, `Deploy`) untouched. The monitor checks revocations and fail-closed spend caps, searches valid monotonically bounded [`CapabilityGrant`](src/grant.rs) entries (preferring `ExactPayload`, then `JobScope`, then `Standing`), or checks [`PolicyTable`](src/fixed_core.rs) rules.
-- **Output.** An algebraic-effect [`Decision`](src/monitor.rs): `Allow(Authorization)` ready for atomic commit via `commit_authorized_effect`, `Deny(DenyReason)` when invalidated by request errors, revocations, or spend caps, or `Elevate(ElevationRequest)` carrying the canonical SHA-256 [`PayloadDigest`](src/effect.rs) and escaped [`CanonicalDisplay`](src/display.rs) for the [`ElevationLifecycle`](src/monitor.rs) state machine.
+- **What happens.** [`raise_effect`](src/fixed_core.rs) classifies structured money and outward message text (after stripping invisible Unicode characters) so sensitive actions always rise into the `Owner`-only fixed core, while leaving local and code-lifecycle actions (`Read`, `LocalCompute`, `WorkspaceWrite`, `CodePush`, `CodeMerge`, `Deploy`) untouched. The monitor checks revocations and fail-closed spend caps, searches valid monotonically bounded [`CapabilityGrant`](src/grant.rs) entries (preferring `ExactPayload`, then `JobScope`, then `Standing`), or checks [`PolicyTable`](src/fixed_core.rs) rules. Policy rules can also say *never* (`PolicyAction::Deny`, which only tightens and so is allowed on fixed-core classes too: "this agent can never pay") and can be scoped to a resource or connection and an action group (`connection:home-assistant` + `lights` allow, `lock_door` ask, `change_automations` never). A `Deny` anywhere wins over every grant and every more specific rule, and no scoped rule lowers a fixed-core class below `Owner`.
+- **Output.** An algebraic-effect [`Decision`](src/monitor.rs): `Allow(Authorization)` ready for atomic commit via `commit_authorized_effect`, `Deny(DenyReason)` when invalidated by request errors, revocations, a never rule, or spend caps, or `Elevate(ElevationRequest)` carrying the canonical SHA-256 [`PayloadDigest`](src/effect.rs) and escaped [`CanonicalDisplay`](src/display.rs) for the [`ElevationLifecycle`](src/monitor.rs) state machine.
 
 ## Use it
 
@@ -39,6 +39,8 @@ let req = EffectRequest {
     scope_id: None,
     money: Some(MoneyAmount::new(2_500, usd)),
     attachments: Vec::new(),
+    resource: None,
+    action_group: None,
 };
 
 let now = 1_800_000_000_u64;
