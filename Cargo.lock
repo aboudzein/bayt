@@ -573,6 +573,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "opensecond-compute"
+version = "0.1.0"
+dependencies = [
+ "proptest",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
 name = "opensecond-durable"
 version = "0.1.0"
 dependencies = [
